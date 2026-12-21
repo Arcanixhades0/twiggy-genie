@@ -4,61 +4,78 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Twiggy Genie • Food assistant</title>
+    <link href="/assets/app.css" rel="stylesheet" />
     <link href="/style.css" rel="stylesheet" />
-    <script type="module" src="/app.js"></script>
+    <link rel="icon" href="/genie.svg" />
+    <script type="module" src="/assets/app.js"></script>
   </head>
   <body>
     <header>
-      <div class="brand"><b>✦</b> Twiggy <i>Genie</i></div>
-      <button id="hub">My Genie</button>
-      <button id="city">Bengaluru ▾</button
-      ><button id="account">Sign in</button>
+      <div class="brand">
+        <b><i data-icon="Sparkles" data-size="25"></i></b>Twiggy<span
+          >Genie</span
+        >
+      </div>
+      <button id="city">
+        <i data-icon="MapPin"></i><span id="cityName">Bengaluru</span
+        ><i data-icon="ChevronDown" data-size="15"></i>
+      </button>
+      <div class="spacer"></div>
+      <button id="hub" aria-label="My Genie" title="My Genie">
+        <i data-icon="LayoutGrid"></i>My Genie
+      </button>
+      <button id="account">
+        <i data-icon="UserRound"></i><span id="accountText">Sign in</span>
+      </button>
     </header>
     <main>
       <section>
-        <div class="bar">
-          <strong><span class="dot"></span> Genie chat</strong
-          ><select id="language" aria-label="Speech language">
-            <option value="auto">Auto</option>
-            <option value="en">English</option>
-            <option value="hi">हिन्दी</option>
-            <option value="te">తెలుగు</option>
-            <option value="ta">தமிழ்</option>
-            <option value="kn">ಕನ್ನಡ</option>
-            <option value="mr">मराठी</option></select
-          ><button id="voice">Sound off</button
-          ><button id="reset">↻ New chat</button>
+        <div class="bar chatbar">
+          <strong><span class="dot"></span>Genie chat</strong>
+          <label class="lang"
+            ><i data-icon="Languages"></i
+            ><select id="language" aria-label="Speech language">
+              <option value="auto">Auto</option>
+              <option value="en">English</option>
+              <option value="hi">हिन्दी</option>
+              <option value="te">తెలుగు</option>
+              <option value="ta">தமிழ்</option>
+              <option value="kn">ಕನ್ನಡ</option>
+              <option value="mr">मराठी</option></select
+            ><i data-icon="ChevronDown" data-size="14"></i
+          ></label>
+          <button id="voice" title="Toggle read-aloud">
+            <i data-icon="VolumeX"></i><i data-icon="Volume2"></i
+            ><span id="soundLabel">Sound off</span>
+          </button>
+          <button id="reset" aria-label="New chat" title="New chat">
+            <i data-icon="SquarePen" data-size="16"></i>New chat
+          </button>
+          <button id="cartJump" aria-label="See cart">
+            <i data-icon="ShoppingBag"></i><span id="mobileCount">0</span>
+          </button>
         </div>
         <div id="scroll">
-          <div id="welcome">
-            <img
-              src="bowl.svg"
-              width="226"
-              height="157"
-              alt="A smiling bowl of noodles"
-            />
-            <h1>What are you <em>craving?</em></h1>
-            <p>Tell me your budget, tastes and timing. I’ll find a match.</p>
-            <div id="prompts">
-              <button data-text="Something spicy under ₹300 in 30 minutes">
-                🌶️ &nbsp; Spicy under ₹300 <span>↗</span>
-              </button>
-              <button data-text="Get me a light lunch">
-                🥗 &nbsp; Something light <span>↗</span>
-              </button>
-              <button data-text="A dessert under ₹200">
-                🍮 &nbsp; A sweet treat <span>↗</span>
-              </button>
-              <button data-text="Recommend a meal for me">
-                ✦ &nbsp; Surprise me <span>↗</span>
-              </button>
-            </div>
-          </div>
+          <div id="welcome"></div>
           <div id="log" aria-live="polite"></div>
         </div>
         <form id="chat">
-          <button type="button" id="browse" title="Browse menus">Menu</button
-          ><button type="button" id="mic" aria-label="Dictate message">
+          <button type="button" id="browse" title="Browse menus">
+            <i data-icon="Utensils" data-size="17"></i>Menu
+          </button>
+          <input
+            placeholder="Ask Genie for a meal…"
+            required
+            maxlength="600"
+            aria-label="Message"
+            autocomplete="off"
+          />
+          <button
+            type="button"
+            id="mic"
+            aria-label="Start or stop voice conversation"
+            title="Start voice conversation"
+          >
             <svg
               width="21"
               height="21"
@@ -69,31 +86,43 @@
             >
               <rect x="9" y="2" width="6" height="13" rx="3" />
               <path d="M5 10a7 7 0 0014 0M12 17v5M8 22h8" />
-            </svg></button
-          ><input
-            placeholder="Ask Genie for a meal…"
-            required
-            maxlength="600"
-            aria-label="Message"
-          /><button class="primary" aria-label="Send">↑</button>
+            </svg>
+          </button>
+          <button class="primary" aria-label="Send">
+            <i data-icon="ArrowUp" data-size="23"></i>
+          </button>
         </form>
-        <small>Simulated orders · You always confirm before checkout</small>
+        <small
+          ><i data-icon="ShieldCheck" data-size="15"></i>Simulated orders · You
+          always confirm before checkout</small
+        >
       </section>
       <aside>
-        <div class="bar">
-          <strong>Your cart <span id="count">0</span></strong
-          ><button id="clear">Clear</button>
+        <div class="cartCard">
+          <div class="bar">
+            <strong
+              ><i data-icon="ShoppingBag" data-size="21"></i>Your cart
+              <span id="count">0</span></strong
+            ><button id="clear" hidden>Clear</button>
+          </div>
+          <div id="basket"></div>
+          <div id="bill"></div>
         </div>
-        <div id="basket"></div>
-        <div id="bill"></div>
+        <div id="tracking"></div>
         <div class="prefs">
           <div class="bar">
-            <strong>Food preferences</strong><button id="edit">Edit</button>
+            <strong
+              ><i data-icon="SlidersHorizontal"></i>Food preferences</strong
+            ><button id="edit">Edit</button>
           </div>
           <div id="details"></div>
         </div>
-        <div id="tracking"></div>
-        <button id="token">Connect MCP ↗</button>
+        <button id="token">
+          <i data-icon="Plug"></i>Connect MCP<i
+            data-icon="ArrowUpRight"
+            data-size="17"
+          ></i>
+        </button>
       </aside>
     </main>
     <dialog id="modal">

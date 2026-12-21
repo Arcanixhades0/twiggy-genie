@@ -4,6 +4,8 @@ A working local MVP for simulated food ordering in six cities. The browser assis
 
 ## Run locally
 
+The React interface builds with esbuild when you run `npm start`. After editing UI sources, run `npm run build` and refresh the browser. Keep the development dependencies installed for this step. The Docker build compiles its own copy.
+
 Use Node 22.17+ (tested on 22.17.0) and npm in this folder.
 
 ```sh
@@ -75,6 +77,10 @@ Choose English, Hindi, Telugu, Kannada, Marathi or Tamil in the chat header. Aut
 
 
 ## AI usage log
+
+Codex built and tested the purple interface with React Bits Dither, FadeContent, ShinyText and SpotlightCard. Components were imported from the [React Bits registry](https://reactbits.dev/get-started/mcp) into ui/. SpotlightCard skips the optional grain image when grain is zero. The local shadcn MCP registry configuration is for design work. The separate Twiggy endpoint still serves food ordering tools. Reopen the trusted project in Codex to load its project-scoped MCP configuration.
+
+See ui/REACT-BITS-LICENSE.md for component terms, public/FLUENT-LICENSE.txt for [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) and public/FONT-LICENSE.txt for Plus Jakarta Sans. Food icons illustrate categories. Dish data and allergen labels come from the dataset.
 
 On 21 December 2026 OpenAI Codex inspected the supplied data, generated the implementation, illustration, integration tests, evaluation runner and documentation, and ran local checks. It revised budget handling and confirmation controls after testing. The entrant should record further AI use and their own changes, review the implementation and verify all claims before submission.
 

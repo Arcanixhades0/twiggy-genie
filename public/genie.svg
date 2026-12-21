@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 218">
+<defs>
+<radialGradient id="body" cx=".38" cy=".18" r=".84"><stop stop-color="#f4eaff"/><stop offset=".4" stop-color="#c4a0ff"/><stop offset=".8" stop-color="#9460fa"/><stop offset=".96" stop-color="#7041df"/><stop offset="1" stop-color="#ad7bfa"/></radialGradient>
+<radialGradient id="arm" cx=".32" cy=".18" r=".85"><stop stop-color="#e7d3ff"/><stop offset=".64" stop-color="#ae87ff"/><stop offset="1" stop-color="#7144de"/></radialGradient>
+<radialGradient id="face" cx=".52" cy=".3" r=".73"><stop stop-color="white"/><stop offset=".69" stop-color="#fffafd"/><stop offset="1" stop-color="#e2d0fa"/></radialGradient>
+<linearGradient id="gold" x2=".45" y2="1"><stop stop-color="#fff1a2"/><stop offset=".43" stop-color="#ffcc43"/><stop offset="1" stop-color="#ff922e"/></linearGradient>
+<linearGradient id="iris" x2="0" y2="1"><stop stop-color="#171336"/><stop offset=".58" stop-color="#332064"/><stop offset="1" stop-color="#8255dd"/></linearGradient>
+<filter id="blur" x="-60%" y="-100%" width="220%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+<g id="eye"><ellipse rx="10" ry="14" fill="url(#iris)"/><circle cx="-3" cy="-6" r="3.6" fill="white"/><circle cx="4" cy="6" r="1.8" fill="#fff"/></g>
+<path id="star" d="M0-22Q3-5 17-2Q21 0 17 2Q3 5 0 22Q-4 5-17 2Q-21 0-17-2Q-4-5 0-22Z"/>
+</defs>
+<ellipse cx="151" cy="200" rx="55" ry="5" fill="#7c3dd0" opacity=".21" filter="url(#blur)"/>
+<use href="#star" transform="translate(37 99) rotate(-12) scale(.75)" fill="url(#gold)"/>
+<use href="#star" transform="translate(65 59) scale(.47)" fill="#aa80fa"/>
+<use href="#star" transform="translate(246 44) rotate(12) scale(.86)" fill="url(#gold)"/>
+<use href="#star" transform="translate(256 147) scale(.6)" fill="#af7aff"/>
+<use href="#star" transform="translate(54 170) scale(.35)" fill="#b899ff"/>
+<circle cx="215" cy="27" r="3" fill="#bd99ff"/><circle cx="268" cy="80" r="3" fill="#f6b03c"/><circle cx="81" cy="137" r="3" fill="#ffc058"/>
+<g transform="rotate(-5 150 110)">
+<path fill="url(#body)" d="M142 42C161 40 167 28 153 18C150 15 154 11 162 13C185 18 196 33 188 48C221 59 235 92 225 126C217 154 193 163 171 166C157 169 167 179 182 175C187 173 189 178 182 182C159 197 127 190 119 169C87 162 68 136 70 105C72 70 101 43 142 42Z"/>
+<path d="M105 63Q119 52 143 52" fill="none" stroke="#fff" stroke-opacity=".53" stroke-width="6" stroke-linecap="round"/>
+<path d="M91 109C91 80 115 71 149 72C183 71 209 82 209 110C209 138 185 152 149 151C113 151 91 138 91 109Z" fill="#7247d0" opacity=".32"/>
+<path d="M91 106C91 79 116 69 149 70C183 69 208 80 208 107C209 134 185 148 149 147C115 147 91 135 91 106Z" fill="url(#face)"/>
+<g fill="#ff86af" opacity=".65" filter="url(#blur)"><ellipse cx="112" cy="121" rx="10" ry="5"/><ellipse cx="187" cy="121" rx="10" ry="5"/></g>
+<use href="#eye" x="125" y="105"/><use href="#eye" x="175" y="105"/>
+<path d="M141 118Q150 121 159 118C158 134 142 134 141 118Z" fill="#43215d"/><path d="M144 126Q150 120 156 126Q150 133 144 126Z" fill="#f87f9f"/>
+<path fill="url(#arm)" d="M89 132C72 120 54 136 64 152C74 170 104 168 102 150Q101 140 89 132"/>
+<path fill="url(#arm)" d="M215 111C217 94 225 77 237 79C251 82 249 107 236 120C225 131 212 126 215 111Z"/>
+<path d="M251 73l6-8m0 20 10-3" stroke="#9558f3" stroke-width="4" stroke-linecap="round"/>
+<use href="#star" transform="translate(151 58) scale(.47)" fill="url(#gold)"/>
+</g></svg>

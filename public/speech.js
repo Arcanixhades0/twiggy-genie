@@ -28,7 +28,8 @@ export function speech({ say, token, enabled, notice, busy }) {
   function stop() {
     active = false;
     audible = false;
-    sound.textContent = "Sound off";
+    document.getElementById("soundLabel").textContent = "Sound off";
+    sound.setAttribute("aria-pressed", "false");
     silence();
     cancelAnimationFrame(frame);
     stream?.getTracks().forEach((t) => t.stop());
@@ -67,7 +68,10 @@ export function speech({ say, token, enabled, notice, busy }) {
   }
   sound.onclick = () => {
     audible = !audible;
-    sound.textContent = audible ? "Sound on" : "Sound off";
+    document.getElementById("soundLabel").textContent = audible
+      ? "Sound on"
+      : "Sound off";
+    sound.setAttribute("aria-pressed", String(audible));
     if (!audible) silence();
   };
   function accept(text) {

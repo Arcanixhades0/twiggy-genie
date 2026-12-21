@@ -1,3 +1,11 @@
+import {
+  startDesign,
+  preferences,
+  itemImage,
+  drawTracking,
+  formatAnswer,
+  disposeCards,
+} from "../ui/experience.jsx";
 import { speech } from "./speech.js";
 import { setup } from "./studio.js";
 let current = {};
@@ -71,13 +79,7 @@ function orders(list) {
   if (!o) return;
   const label =
     o.status.replaceAll("_", " ") + " · " + o.restaurant + " · ₹" + o.total;
-  $("tracking").replaceChildren(
-    el("strong", "Latest order"),
-    el("div", label, "live"),
-    button("Order again", () => say("My usual")),
-  );
-  if (["PLACED", "ACCEPTED"].includes(o.status))
-    $("tracking").append(button("Cancel order", () => say("Cancel order")));
+  drawTracking(o, say);
   if (latest && latest !== label) append(el("div", label, "live"));
   latest = label;
 }
@@ -87,14 +89,25 @@ function render(cart) {
   box.replaceChildren();
   bill.replaceChildren();
   $("count").textContent = cart.items.reduce((n, d) => n + d.quantity, 0);
+  $("mobileCount").textContent = $("count").textContent;
   $("clear").hidden = !cart.total;
   if (!cart.total) {
     box.innerHTML =
-      '<div class="empty"><svg viewBox="0 0 40 40" fill="none" stroke="#ec562b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13h28l-2 22H8zM14 16V9a6 6 0 0112 0v7M15 23q5 7 10 0"/></svg><strong>Nothing in the bag yet</strong><p>Ask Genie to add a dish.</p></div>';
+      '<div class="empty"><img src="/bag.svg" alt=""><strong>Your cart is empty</strong><p>Ask Genie to add something tasty.</p><button type="button">Browse menu</button></div>';
+    box.querySelector("button").onclick = () => $("browse").click();
     return;
   }
   box.append(el("strong", cart.restaurant));
   for (const d of cart.items) {
+    const tile = el("div", "", "dish");
+    const picture = el("img", "");
+    picture.alt = "";
+    picture.src = itemImage(d.name);
+    tile.append(
+      picture,
+      el("strong", d.name),
+      el("small", d.veg_type + " · spice " + d.spice_level + "/5"),
+    );
     const row = el("div", "", "row");
     row.append(
       button("−", () => editItem(d, -1)),
@@ -103,7 +116,7 @@ function render(cart) {
       el("strong", "₹" + d.quantity * d.price),
     );
     box.append(
-      el("p", d.name + " · " + d.veg_type + " · spice " + d.spice_level + "/5"),
+      tile,
       row,
       el("small", "Listed allergens · " + (d.allergens.join(", ") || "None")),
     );
@@ -116,7 +129,7 @@ function render(cart) {
 async function editItem(d, n) {
   if (busy) return;
   $("log")
-    .querySelectorAll(".primary")
+    .querySelectorAll(".actions")
     .forEach((b) => b.remove());
   try {
     render(
@@ -135,16 +148,9 @@ async function refresh() {
   const me = await api("me");
   current = me;
   profile = me.profile;
-  $("city").textContent = profile.city + " ▾";
-  $("account").textContent = sessionStorage.member ? "Sign out" : "Sign in";
-  $("details").replaceChildren(
-    ...[
-      profile.diet === "veg" ? "🟢 Vegetarian" : profile.diet,
-      ...profile.allergens.map((a) => "No " + a.replace("_", " ")),
-      "₹" + profile.budget + " limit",
-      profile.address,
-    ].map((x) => el("span", x)),
-  );
+  $("cityName").textContent = profile.city;
+  $("accountText").textContent = sessionStorage.member ? "Sign out" : "Sign in";
+  preferences(profile);
   render(me.cart);
   if (me.cart.total) {
     $("bill").append(
@@ -170,10 +176,13 @@ async function say(text) {
     language = "en";
   document.querySelector("main").inert = true;
   $("log")
-    .querySelectorAll(".primary")
+    .querySelectorAll(".actions")
     .forEach((b) => b.remove());
   $("chat").querySelector("input").value = "";
   append(el("div", text, "me"));
+  document.querySelectorAll("#log .pick").forEach((b) => (b.disabled = true));
+  const thinking = el("div", "Genie is working…", "thinking");
+  append(thinking);
   const answer = el("div", "", "reply");
   try {
     await stream(
@@ -196,6 +205,7 @@ async function say(text) {
           append(trace);
         }
         if (event.chunk) {
+          thinking.remove();
           if (!answer.isConnected) append(answer);
           answer.textContent += event.chunk;
           bottom();
@@ -207,7 +217,9 @@ async function say(text) {
       translation ? language : "en",
     );
     await refresh();
-    if (current.expires && answer.textContent.includes("“yes”")) {
+    const plain = answer.textContent;
+    formatAnswer(answer, plain, current, say);
+    if (current.expires && plain.includes("“yes”")) {
       const yes = button(
         "Yes, confirm",
         () => {
@@ -216,11 +228,17 @@ async function say(text) {
         },
         "primary",
       );
-      append(yes);
+      const actions = el("div", "", "actions");
+      actions.append(
+        yes,
+        button("Not yet", () => say("no")),
+      );
+      append(actions);
     }
   } catch (e) {
     append(el("p", e.message));
   } finally {
+    thinking.remove();
     busy = false;
     document.querySelector("main").inert = false;
     $("chat").querySelector("input").focus();
@@ -230,11 +248,13 @@ $("chat").onsubmit = (e) => {
   e.preventDefault();
   say(e.target.querySelector("input").value);
 };
-for (const b of document.querySelectorAll("[data-text]"))
-  b.onclick = () => say(b.dataset.text);
+startDesign(say);
+$("cartJump").onclick = () =>
+  document.querySelector("aside").scrollIntoView({ block: "start" });
 $("reset").onclick = async () => {
   if (busy) return;
   await api("reset", {});
+  disposeCards();
   $("log").replaceChildren();
   $("welcome").hidden = false;
 };
@@ -261,10 +281,14 @@ $("browse").onclick = async () => {
         );
         if (!dishes.length) continue;
         const details = el("details", "");
+        const image = el("img", "");
+        image.src = itemImage(r.cuisine);
+        image.alt = "";
         details.open = !!query;
         details.append(
           el("summary", r.name + " · ★ " + r.rating + " · " + r.cuisine),
         );
+        details.firstChild.prepend(image);
         for (const d of dishes) {
           const line = el("div", "", "row");
           line.append(
@@ -393,7 +417,7 @@ setInterval(() => {
       : "Expired · review again";
     if (!left)
       $("log")
-        .querySelectorAll(".primary")
+        .querySelectorAll(".actions")
         .forEach((b) => b.remove());
   }
   const now = new Date(Date.now() + 19800000),

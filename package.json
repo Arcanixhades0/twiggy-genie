@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
+    "build": "node build.mjs",
+    "prestart": "npm run build",
     "test": "node --test tests.js",
     "start": "node --env-file-if-exists=.env server.js",
     "eval": "node evaluate.js"
@@ -12,11 +14,19 @@
   "private": true,
   "description": "Local food ordering assistant and Streamable HTTP MCP server",
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
+    "gsap": "^3.15.1",
+    "lucide-react": "^1.94.0",
     "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   },
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
 }

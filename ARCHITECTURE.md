@@ -45,3 +45,7 @@ The provider layer prepares an optional structured Gemini interpretation outside
 planner.js handles ranked alternatives, comparisons, substitutions, same-kitchen pairs and edits. personal.js computes taste and spending from delivered snapshots. providers.js fetches weather only at city granularity and proxies Gnani speech. Browser microphone capture uses silence detection and a 14.5 second phrase limit. The client sends a mono PCM WAV and can interrupt speech playback. The server stores no recordings. The evaluation dashboard runs a fixed child process using an in-memory database with the two API keys removed. The playground uses an isolated test token and direct MCP JSON-RPC requests.
 
 A hosted version requires provider usage controls. Guest authentication alone cannot prevent credit abuse. Real background reminders would require server scheduling or push notifications. The current timer runs in the browser and can miss notifications when the tab sleeps.
+
+## Interface
+
+The browser loads a locally bundled entry point. React owns the welcome screen, preference list, tracking timeline and enhanced chat cards. The existing browser controller owns form input, the stream reader, dialogs and the cart. Plain text renders as each chunk arrives. After refresh, a valid preview can render a receipt derived from the actual server cart. Comparison buttons send ordinary numbered chat turns. The server owns all ordering decisions. Static graphics, fonts and code ship locally. The design-time shadcn registry is independent of the /mcp commerce service.
