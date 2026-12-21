@@ -1,3 +1,5 @@
+import { special, recommend, contextRank, deadline } from "./planner.js";
+import { exclude } from "./personal.js";
 import { restaurants, allergy, allowed } from "./commerce.js";
 import dishes from "./data/dishes.json" with { type: "json" };
 const vocabulary = new Set(
@@ -25,19 +27,32 @@ function preview(call, ctx) {
     "Place this order? Say “yes” to confirm."
   );
 }
-export function reply(input, u, ctx, call) {
+export function reply(input, u, ctx, call, ai = {}) {
   const p = u.profile;
-  const t = input
+  const original = input.trim().replace(/[.!?।]+$/, "");
+  const localYes = /^(हाँ|हां|అవును|ஆம்|ಹೌದು|हो)$/.test(original);
+  const t = (
+    localYes ? "yes" : ai.translated ? "show me " + ai.translated : original
+  )
     .toLowerCase()
     .replace(/[.!?]+$/, "")
     .replace(/biryanis/g, "biryani")
     .replace(/teekha|tikha/g, "spicy")
+    .replace(/peanuts? nahi|moongfali nahi/g, "no peanuts")
+    .replace(/(\d+)\s*(?:rupees|rs)?\s*(?:ke andar|se kam|lopu)/g, "under $1")
     .replace(/pachaas/g, "50")
     .replace(/(\d),(?=\d{3})/g, "$1")
     .replace(/\b(dosa|idli|roll|paratha|dessert)s\b/g, "$1");
   const affirmative = /^(yes|yes please|confirm|haan|han|ha|yes confirm)$/.test(
     t,
   );
+  if (!affirmative) delete ctx.id;
+  if (ai.clarify && !affirmative) return "What dish or cuisine would you like?";
+  const extra = special(t, u, ctx, call, preview);
+  if (extra) {
+    delete ctx.alternative;
+    return extra;
+  }
   const alternative = ctx.alternative;
   delete ctx.alternative;
   if (affirmative && alternative) {
@@ -137,8 +152,18 @@ export function reply(input, u, ctx, call) {
     /(?:under|below|within|budget(?: of)?|up to|less than|₹|rs\.?)\s*₹?\s*(\d+)|(\d+)\s*(?:ke andar|se kam)/,
   );
   if (cap) f.max_price = Number(cap[1] ?? cap[2]);
+  const challenge = t.match(/(\d+)\s*(?:rupee )?challenge/);
+  if (challenge) f.max_price = Number(challenge[1]);
+  const hintedLimit = ai.hint?.match(
+    /(?:under|below|within|budget(?: of)?|up to|₹)\s*₹?\s*(\d+)/i,
+  );
+  if (hintedLimit)
+    f.max_price = Math.min(f.max_price ?? Infinity, Number(hintedLimit[1]));
   const eta = t.match(/(\d+)\s*min/);
   if (eta) f.max_eta_minutes = +eta[1];
+  if (eta && cap && cap[0].endsWith(eta[1]) && t.includes(cap[0] + " min"))
+    delete f.max_price;
+  deadline(t, f);
   if (/less spicy|milder/.test(t)) {
     delete f.min_spice;
     f.max_spice = target.spice_level - 1;
@@ -197,9 +222,10 @@ export function reply(input, u, ctx, call) {
     return "I can’t find that restaurant. Which other restaurant should I check?";
   if (r && !r.is_open)
     return "That restaurant is closed. Which other one should I try?";
-  const cuisine = cuisines.find((c) =>
-    t.includes(c.toLowerCase().replace(/s$/, "")),
-  );
+  const similar = /similar|something like/.test(t);
+  const cuisine = similar
+    ? undefined
+    : cuisines.find((c) => t.includes(c.toLowerCase().replace(/s$/, "")));
   const nameText = (swap ? t.split(/ for | with /).at(-1) : t)
     .replace(r?.name.toLowerCase() ?? "", "")
     .replace(/(?:no|without|avoid) \w+|\w+[ -]free/g, "");
@@ -208,6 +234,24 @@ export function reply(input, u, ctx, call) {
       vocabulary.has(w) &&
       !["veg", "regular", "large", "special", "combo"].includes(w),
   );
+  if (!terms.length && ai.hint && !swap) {
+    const hints = ai.hint.toLowerCase().match(/[a-z]+/g) ?? [];
+    terms.push(
+      ...hints.filter(
+        (w) =>
+          vocabulary.has(w) &&
+          ![
+            "veg",
+            "regular",
+            "large",
+            "special",
+            "combo",
+            "egg",
+            "peanut",
+          ].includes(w),
+      ),
+    );
+  }
   const id = t.match(/\bd\d{4}\b/)?.[0].toUpperCase();
   if (
     !terms.length &&
@@ -215,7 +259,8 @@ export function reply(input, u, ctx, call) {
     !cuisine &&
     !r &&
     !swap &&
-    !/spicy|lunch|dinner|breakfast|jain|meal|food|recommend|surprise|snack|khana/.test(
+    !ai.hint &&
+    !/spicy|lunch|dinner|breakfast|jain|meal|food|recommend|surprise|snack|khana|suggest|options|compare|rain|weather|challenge|comfort|celebrat|lazy|refresh|workout|movie|study|travel|bad day|tired|hungry|combo builder|meeting at/.test(
       t,
     )
   ) {
@@ -236,14 +281,22 @@ export function reply(input, u, ctx, call) {
         ? last.restaurant_id
         : undefined),
   };
-  const candidates = call("search_restaurants", args).restaurants.flatMap(
-    (r) => r.dishes,
-  );
+  const candidates = call("search_restaurants", args)
+    .restaurants.flatMap((r) => r.dishes)
+    .filter((d) => !exclude(d, u));
+  const reference = similar
+    ? dishes.find(
+        (d) =>
+          terms.length && terms.every((w) => d.name.toLowerCase().includes(w)),
+      )
+    : null;
   const options = candidates.filter(
     (d) =>
       (!id || id === d.id) &&
       (!swap || target.id !== d.id) &&
-      terms.every((w) => d.name.toLowerCase().includes(w)) &&
+      (similar
+        ? !terms.every((w) => d.name.toLowerCase().includes(w))
+        : terms.every((w) => d.name.toLowerCase().includes(w))) &&
       (!/non[ -]?veg/.test(t) || d.veg_type === "nonveg") &&
       d.price * count <= remaining,
   );
@@ -259,11 +312,27 @@ export function reply(input, u, ctx, call) {
       : hour < 17
         ? /rice|thali|biryani/i
         : /paneer|roll|noodles/i;
+  const bonus = contextRank(t, u, ai);
   const score = (d) =>
+    bonus(d) +
+    (reference
+      ? -Math.abs(reference.price - d.price) / 250 -
+        Math.abs(reference.spice_level - d.spice_level) / 3
+      : 0) +
     d.rating -
     d.eta_minutes / 100 +
     (!terms.length && preferred.test(d.name) ? 0.45 : 0);
-  const best = options.sort((a, b) => score(b) - score(a))[0];
+  const proposal = recommend(t, ctx, options, score, count, remaining, u);
+  if (proposal) return proposal;
+  const best = options.sort((a, b) =>
+    /highest.rated/.test(t)
+      ? b.rating - a.rating
+      : /fastest/.test(t)
+        ? a.eta_minutes - b.eta_minutes
+        : /cheapest/.test(t)
+          ? a.price - b.price
+          : score(b) - score(a),
+  )[0];
   if (!best) {
     ctx.waiting = true;
     const relevance = (d) =>
@@ -279,6 +348,7 @@ export function reply(input, u, ctx, call) {
     )
       .filter(
         (d) =>
+          !exclude(d, u) &&
           cuisine !== "Desserts" &&
           d.price * count <= remaining &&
           (!swap || d.id !== target.id),

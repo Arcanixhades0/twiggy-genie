@@ -436,3 +436,97 @@ summary {
   background: #fff3eb;
   font-size: 13px;
 }
+
+.reply {
+  white-space: pre-line;
+}
+#studio {
+  width: min(650px, 96vw);
+  max-height: 90dvh;
+}
+#studio h2 {
+  margin-top: 0;
+}
+#dismiss {
+  float: right;
+  font-size: 22px;
+}
+#studio nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+}
+#studio button {
+  font-size: 14px;
+}
+#studio .chip {
+  border: 1px solid #eaded4;
+  margin: 3px;
+  font-weight: 500;
+}
+#studio p {
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+#studio textarea,
+#studio pre {
+  width: 100%;
+  padding: 12px;
+  background: #f9f8f5;
+  border: 1px solid #eee;
+  border-radius: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 320px;
+  overflow: auto;
+}
+#studio progress {
+  accent-color: #f65024;
+}
+#studio .entry {
+  font-size: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid #eee;
+}
+#language {
+  width: auto;
+  margin: 0;
+  padding: 5px;
+  font-size: 12px;
+}
+#mic.listening {
+  background: #d73b21;
+  color: white;
+}
+#warning {
+  color: #aa3414;
+}
+@media (max-width: 600px) {
+  header {
+    gap: 2px;
+  }
+  header button {
+    padding: 7px 5px;
+    font-size: 11px;
+  }
+  .brand {
+    font-size: 16px;
+    letter-spacing: -1px;
+  }
+  section .bar {
+    gap: 2px;
+  }
+  section .bar strong {
+    font-size: 13px;
+  }
+  section .bar button {
+    font-size: 11px;
+    padding: 4px;
+  }
+  #language {
+    max-width: 60px;
+  }
+}

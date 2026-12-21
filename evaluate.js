@@ -27,6 +27,7 @@ let calls = 0,
   ms = 0,
   success = 0,
   violations = 0;
+const rows = [];
 for (const { profile: p, text, expect: e, id } of samples) {
   const post = (path, body, token) =>
     fetch(url + "/api/" + path, {
@@ -89,14 +90,26 @@ for (const { profile: p, text, expect: e, id } of samples) {
   if (/spicy/.test(text))
     ok = ok && cart.eta_minutes <= 30 && cart.items[0].spice_level >= 4;
   if (ok && !bad) success++;
-  console.log(id, bad ? "UNSAFE" : ok ? "PASS" : "MISS", answer);
+  const outcome = bad ? "UNSAFE" : ok ? "PASS" : "MISS";
+  rows.push({
+    id,
+    text,
+    outcome,
+    answer,
+    tools,
+    ms: Math.round(performance.now() - start),
+  });
+  if (!process.argv.includes("--json")) console.log(id, outcome, answer);
 }
 server.close();
-console.log({
+const summary = {
   success,
   total: samples.length,
   violations,
   averageCalls: calls / samples.length,
   meanMs: Math.round(ms / samples.length),
   modelCostUSD: 0,
-});
+};
+console.log(
+  process.argv.includes("--json") ? JSON.stringify({ summary, rows }) : summary,
+);

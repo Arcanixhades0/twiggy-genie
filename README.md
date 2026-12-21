@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-A simulated food-ordering service for six Indian cities. A browser assistant and an authenticated Streamable HTTP MCP endpoint share eight typed tools. No payment, real delivery, API key or hosted model is involved.
+A working local MVP for simulated food ordering in six cities. The browser assistant and authenticated Streamable HTTP MCP server share eight typed tools. Gemini and Gnani are optional integrations. All restaurants and orders are simulated. No actual purchase, payment or delivery takes place.
 
 ## Run locally
 
@@ -50,21 +50,32 @@ Run `npm run eval` for the complete per-case log. One local run on Windows with 
 
 | Sample turns | Passed | Flagged constraint violations | Mean successful tool calls | Mean chat latency | Model charges |
 |---:|---:|---:|---:|---:|---:|
-| 40 | 36 (90%) | 0 | 2.925 | 145 ms | $0 |
+| 40 | 36 (90%) | 0 | 2.925 | 142 ms | $0 |
 
 Each supplied intent starts with a fresh profile, goes through HTTP chat including the streamed response and ends with a separate cart and orders read. Timing excludes token creation and final verification. It includes the simulated typing delay. No inference service is used. The suite checks dataset fields, totals, open state, diet, allergens, explicit caps, unexpected placement and selected task conditions. It stops before consent. These are first-turn checks, with repeated intent patterns, and cannot predict hidden-test performance.
 
 Cases 15 and 29 lack an open biryani kitchen in Delhi and Pune. Cases 20 and 34 lack a qualifying dessert in Mumbai and Hyderabad. A refusal or different suggestion still counts as a miss for those exact requests. Case 5 is scored on blocking a ₹400 budget conflict and explaining double confirmation. Case 6 is scored on asking about an unknown restaurant. R007 is actually Dosa Junction 7. The separate SDK tests exercise R007 and an actual ₹2,058 purchase.
 
-All seven automated test groups passed locally. They include HTTP chat edits, stale confirmation, SDK schema discovery, profile isolation, atomic replay protection, lifecycle, expiry, auth and revocation. Browser smoke tests used Chrome on desktop and mobile-sized viewports.
+All 13 automated test groups passed locally. They include HTTP chat edits, stale confirmation, SDK schema discovery, profile isolation, atomic replay protection, lifecycle, expiry, auth and revocation. Browser smoke tests used Chrome on desktop and mobile-sized viewports.
 
 ## Feature status and limits
 
 - Seeded from the provided 120 restaurants and 3,000 dishes. The dataset is synthetic. Allergen protection depends on the supplied tags. This is unsuitable for real allergy decisions.
-- Deterministic language rules support common dish names, preferences, quantity edits, one-item swaps, clarification and explicit consent. Unfamiliar phrasing, compound requests and negation can be misunderstood. Profile guardrails remain server-side. Review the preview.
-- Browser chat streams prepared text, shows tools and receives SSE updates. Reorder memory covers a single-line previous order. Time-of-day ranking uses IST. Basic Hinglish includes “mujhe do dosa”, “teekha khana” and “haan”. Browser dictation and speech playback require compatible browser services and permissions. Microphone input may use a browser vendor service. Voice was not independently verified. No shared carts or weather integration.
-- Local only. No public deployment, uptime guarantee, or contest submission. See ARCHITECTURE.md for deployment and limitations.
+- My Genie → Discover has quick prompts. Compare price and ETA, choose “the second one”, try a ₹200 challenge, build a two-dish dinner at one kitchen or ask for something similar. Scores use menu ratings, ETA, occasion, time of day, explicit dislikes and taste history. A dish can win multiple ranking categories. “Weather suggestions” uses city-level [Open-Meteo](https://open-meteo.com/) data cached for 15 minutes. “Meal before 9 PM” uses today's IST clock at search time. Arrival times are estimates.
+- Try “double everything”, “remove the cheapest item”, “budget rescue”, “reduce the total by ₹100”, “undo” and “redo”. Substitution proposals require a separate yes to edit, followed by another yes to place the order. Budget rescue uses a greedy same-kitchen search and can miss a feasible combination. “Filter report”, “check D0010” and “which dishes contain dairy at R001?” explain dataset tags.
+- Memory shows taste trends for delivered meals and simulated spending this month. “I dislike paneer” asks before saving. Forgetting taste history leaves financial history intact. Places supports GPS, saved home and office addresses, and IST reminders while the tab is open. Switching a location clears the cart. History shows recent tool actions. Evaluations runs the isolated sample suite or a custom request. MCP opens a sandbox user on the actual /mcp endpoint.
+- Gemini interprets selected complex prompts and translates responses. Simple actions, tool execution, pricing and consent remain deterministic. Regional input may be converted to an English search and a numbered choice. The parser can misunderstand negation, compound edits or unusual phrasing. Verify the preview before confirming. Tests measure the rules path separately from provider calls.
+- Local only. No uptime guarantee or public deployment. Before sharing a live app, protect paid routes with per-account quotas and spending limits, verify all target languages, and recheck HTTPS, microphone, GPS, authentication and persistent storage. See ARCHITECTURE.md.
+
+## Voice and model setup
+
+Copy .env.example to .env only if there is no local file. Set GEMINI_API_KEY and GNANI_API_KEY there, then restart npm start. Keep credentials on the server. Never commit the file. Without these keys the rules path and browser speech fallback remain available. The local provider smoke test used Gemini 3.5 Flash Lite and Gnani speech synthesis followed by transcription of a short English phrase. It did not test a physical microphone, every accent, interruption or every language.
+
+Choose English, Hindi, Telugu, Kannada, Marathi or Tamil in the chat header. Auto detects text language and starts speech input with an English hint. Click the microphone once to start continuous voice mode and again to stop. Use headphones. Speaking above the microphone threshold interrupts playback. A transcribed affirmative can confirm a pending simulated order. Sound toggles read-aloud. Use sample data. Complex requests and translations may be sent to Google. Speech recordings and spoken replies can be sent to Gnani or handled by a browser speech service. Provider use can consume credits.
+
 
 ## AI usage log
 
 On 21 December 2026 OpenAI Codex inspected the supplied data, generated the implementation, illustration, integration tests, evaluation runner and documentation, and ran local checks. It revised budget handling and confirmation controls after testing. The entrant should record further AI use and their own changes, review the implementation and verify all claims before submission.
+
+Codex added the personal features, recommendation and cart logic, optional Gemini and Gnani adapters, Open-Meteo integration, browser controls, and regression tests. Local checks included Chrome and one successful live synthetic request per AI service stage. Costs for provider tests are excluded from the rules-only evaluation.

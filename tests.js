@@ -173,3 +173,138 @@ test("account and session revocation", async () => {
   assert.ok((await post("/api/logout", {}, token)).ok);
   assert.equal((await post("/api/tools/view_cart", {}, token)).status, 401);
 });
+
+async function guestSession(budget = 1000) {
+  const { token } = await (
+    await post("/api/eval/token", { ...profile, budget })
+  ).json();
+  return {
+    chat: async (text) =>
+      (await (await post("/api/chat", { text }, token)).text())
+        .trim()
+        .split("\n\n")
+        .map((s) => JSON.parse(s.slice(6)).chunk)
+        .join(""),
+    me: async () =>
+      (
+        await fetch(url + "/api/me", {
+          headers: { Authorization: "Bearer " + token },
+        })
+      ).json(),
+    token,
+  };
+}
+test("combined cart edits roll back, undo and redo require fresh review", async () => {
+  const { chat, me } = await guestSession(1000);
+  await chat("add D0001");
+  await chat("add D0005");
+  assert.equal((await me()).cart.total, 629);
+  assert.match(await chat("double everything"), /budget/);
+  assert.equal((await me()).cart.total, 629);
+  assert.match(await chat("yes"), /review/);
+  await chat("remove the cheapest item");
+  assert.equal((await me()).cart.total, 343);
+  await chat("undo");
+  assert.equal((await me()).cart.total, 629);
+  await chat("redo");
+  assert.equal((await me()).cart.total, 343);
+  assert.match(await chat("budget rescue"), /Save/);
+  await chat("yes");
+  assert.ok((await me()).cart.total < 343);
+});
+test("combos require a separate add and checkout; comparisons respect caps", async () => {
+  const { chat, me } = await guestSession();
+  assert.match(await chat("Build a complete dinner under ₹500"), /Add both/);
+  assert.equal((await me()).cart.total, 0);
+  assert.match(await chat("yes"), /confirm/);
+  const state = await me();
+  assert.equal(state.cart.items.length, 2);
+  assert.ok(state.cart.total <= 500 && state.orders.length === 0);
+  await chat("clear cart");
+  assert.match(await chat("compare three options under 300"), /Fastest/);
+  assert.match(await chat("go with the second one"), /confirm/);
+  assert.ok((await me()).cart.total <= 300);
+});
+test("personal memory, reports and reminders are isolated", async () => {
+  const { chat, me } = await guestSession();
+  assert.match(await chat("I dislike paneer"), /Remember/);
+  await chat("yes");
+  assert.deepEqual((await me()).settings.avoid, ["paneer"]);
+  assert.match(
+    await chat("remind me to order lunch every weekday at 1 pm"),
+    /13:00/,
+  );
+  assert.match(await chat("check D0010"), /allergen/);
+  assert.match(await chat("which dishes contain dairy at R001?"), /list dairy/);
+  const other = await guestSession();
+  assert.deepEqual((await other.me()).settings, {});
+});
+test("delivered spend and taste memory reset independently", async () => {
+  const { history } = await import("./personal.js");
+  const user = {
+    orders: [
+      {
+        created_at: Date.now() - 180000,
+        total: 343,
+        items: [
+          { name: "Dosa", quantity: 1, spice_level: 4, restaurant_id: "R001" },
+        ],
+        restaurant: "Test",
+      },
+    ],
+  };
+  assert.equal(history(user).spicy, 100);
+  user.settings = { reset: Date.now() };
+  assert.equal(history(user).portions, 0);
+  assert.equal(
+    history(user).spend,
+    new Date(Date.now() - 180000 + 19800000).getUTCMonth() ===
+      new Date(Date.now() + 19800000).getUTCMonth()
+      ? 343
+      : 0,
+  );
+});
+
+test("isolated custom scenarios, deadline, and strict spending challenge", async () => {
+  const { chat, me, token } = await guestSession();
+  const result = await (
+    await post("/api/scenario", { profile, text: "Add D0001" }, token)
+  ).json();
+  assert.equal(result.cart.D0001, 1);
+  assert.equal((await me()).cart.total, 0);
+  assert.match(await chat("meal before 12:00 am"), /later time/);
+  await chat("200 rupee challenge");
+  await chat("second");
+  assert.ok((await me()).cart.total > 0 && (await me()).cart.total <= 200);
+});
+test("voice and model provider fallbacks without real credentials", async () => {
+  const { voice, prepare } = await import("./providers.js");
+  const previous = globalThis.fetch,
+    old = { ...process.env };
+  process.env.GNANI_API_KEY = "mock";
+  process.env.GEMINI_API_KEY = "mock";
+  try {
+    globalThis.fetch = async (url, init) => {
+      if (url.includes("generativelanguage"))
+        return new Response("", { status: 503 });
+      assert.equal(init.headers["X-API-Key-ID"], "mock");
+      if (url.includes("inference"))
+        return new Response("RIFF", {
+          headers: { "content-type": "audio/wav" },
+        });
+      assert.equal(init.body.get("language_code"), "en-IN");
+      return Response.json({ transcript: "masala dosa" });
+    };
+    const audio = await voice("tts", "en", "masala dosa");
+    assert.equal(await voice("stt", "en", audio), "masala dosa");
+    assert.match(
+      (await prepare("recommend a meal", {}, true)).engine,
+      /offline/,
+    );
+  } finally {
+    globalThis.fetch = previous;
+    for (const k of ["GNANI_API_KEY", "GEMINI_API_KEY"])
+      if (old[k]) process.env[k] = old[k];
+      else delete process.env[k];
+  }
+});

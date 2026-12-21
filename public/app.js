@@ -1,3 +1,13 @@
+import { speech } from "./speech.js";
+import { setup } from "./studio.js";
+let current = {};
+const talking = speech({
+  say,
+  token: () => token,
+  enabled: () => current.gnani,
+  busy: () => busy,
+  notice: (msg) => append(el("p", msg)),
+});
 const $ = (id) => document.getElementById(id);
 const guest = {
   diet: "veg",
@@ -123,6 +133,7 @@ async function editItem(d, n) {
 }
 async function refresh() {
   const me = await api("me");
+  current = me;
   profile = me.profile;
   $("city").textContent = profile.city + " ▾";
   $("account").textContent = sessionStorage.member ? "Sign out" : "Sign in";
@@ -135,11 +146,28 @@ async function refresh() {
     ].map((x) => el("span", x)),
   );
   render(me.cart);
+  if (me.cart.total) {
+    $("bill").append(
+      el(
+        "div",
+        "✓ " +
+          profile.diet +
+          " · Listed allergens checked · ₹" +
+          (profile.budget - me.cart.total) +
+          " left",
+        "live",
+      ),
+    );
+    if (me.expires) $("bill").append(el("small", "", "timer"));
+  }
   orders(me.orders);
 }
 async function say(text) {
   if (busy || !text.trim()) return;
   busy = true;
+  talking.silence();
+  let translation = "",
+    language = "en";
   document.querySelector("main").inert = true;
   $("log")
     .querySelectorAll(".primary")
@@ -148,24 +176,38 @@ async function say(text) {
   append(el("div", text, "me"));
   const answer = el("div", "", "reply");
   try {
-    await stream(await api("chat", { text }), (event) => {
-      if (event.tool) {
-        const trace = el("details", "", "trace");
-        trace.append(
-          el("summary", "✓ " + event.tool + " · " + event.summary),
-          el("div", JSON.stringify(event.args)),
-        );
-        append(trace);
-      }
-      if (event.chunk) {
-        if (!answer.isConnected) append(answer);
-        answer.textContent += event.chunk;
-        bottom();
-      }
-    });
-    if (sound)
-      speechSynthesis.speak(new SpeechSynthesisUtterance(answer.textContent));
-    if (answer.textContent.includes("“yes”")) {
+    await stream(
+      await api("chat", { text, language: $("language").value }),
+      (event) => {
+        if (event.engine) {
+          language = event.lang;
+          append(el("span", event.engine, "trace"));
+        }
+        if (event.translated) {
+          translation = event.translated;
+          append(el("div", translation, "reply"));
+        }
+        if (event.tool) {
+          const trace = el("details", "", "trace");
+          trace.append(
+            el("summary", "✓ " + event.tool + " · " + event.summary),
+            el("div", JSON.stringify(event.args)),
+          );
+          append(trace);
+        }
+        if (event.chunk) {
+          if (!answer.isConnected) append(answer);
+          answer.textContent += event.chunk;
+          bottom();
+        }
+      },
+    );
+    talking.speak(
+      translation || answer.textContent,
+      translation ? language : "en",
+    );
+    await refresh();
+    if (current.expires && answer.textContent.includes("“yes”")) {
       const yes = button(
         "Yes, confirm",
         () => {
@@ -176,7 +218,6 @@ async function say(text) {
       );
       append(yes);
     }
-    await refresh();
   } catch (e) {
     append(el("p", e.message));
   } finally {
@@ -328,25 +369,53 @@ $("connect").querySelector("button").onclick = async (e) => {
   await navigator.clipboard.writeText(token);
   e.target.textContent = "Copied";
 };
-$("voice").onclick = () => {
-  sound = !sound;
-  $("voice").textContent = sound ? "Sound on" : "Sound off";
-  if (!sound) speechSynthesis.cancel();
-};
-$("mic").onclick = () => {
-  const Recognition =
-    window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Recognition)
-    return append(el("p", "Dictation unavailable in this browser."));
-  const r = new Recognition();
-  r.lang = "en-IN";
-  r.onresult = (e) => {
-    $("chat").querySelector("input").value = e.results[0][0].transcript;
-  };
-  r.onerror = () =>
-    append(el("p", "Dictation stopped. Check microphone access."));
-  r.start();
-};
+setup({
+  api,
+  token: () => token,
+  me: () => current,
+  refresh,
+  say,
+  el,
+  button,
+  append,
+  stop: talking.stop,
+});
+let reminded = "";
+setInterval(() => {
+  const time = document.querySelector(".timer");
+  if (time && current.expires) {
+    const left = Math.max(0, Math.ceil((current.expires - Date.now()) / 1000));
+    time.textContent = left
+      ? "Review expires in " +
+        Math.floor(left / 60) +
+        ":" +
+        String(left % 60).padStart(2, "0")
+      : "Expired · review again";
+    if (!left)
+      $("log")
+        .querySelectorAll(".primary")
+        .forEach((b) => b.remove());
+  }
+  const now = new Date(Date.now() + 19800000),
+    stamp = now.toISOString().slice(0, 16);
+  const s = current.settings;
+  if (
+    s?.reminder === stamp.slice(-5) &&
+    reminded !== stamp &&
+    (!s.weekdays || ![0, 6].includes(now.getUTCDay()))
+  ) {
+    reminded = stamp;
+    append(
+      el(
+        "div",
+        "Meal reminder · Ask for three options when you’re ready.",
+        "live",
+      ),
+    );
+    if (window.Notification?.permission === "granted")
+      new Notification("Twiggy · Time to plan a meal");
+  }
+}, 1000);
 async function start() {
   if (!token)
     sessionStorage.token = token = (await api("eval/token", guest)).token;

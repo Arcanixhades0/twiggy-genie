@@ -8,6 +8,9 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { registry, profile, check, status } from "./commerce.js";
 import { reply } from "./genie.js";
+import { log, history, resetCartState } from "./personal.js";
+import { prepare, translate, voice, gnani, weather } from "./providers.js";
+import { allowed } from "./commerce.js";
 const db = new DatabaseSync(process.env.DB_PATH || "twiggy.sqlite");
 db.exec(
   "PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE,hash TEXT,state TEXT NOT NULL); CREATE TABLE IF NOT EXISTS sessions(key TEXT PRIMARY KEY,uid TEXT REFERENCES users(id),expires INTEGER)",
@@ -20,7 +23,7 @@ app.use((req, res, next) => {
     .set("X-Content-Type-Options", "nosniff")
     .set(
       "Content-Security-Policy",
-      "default-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+      "default-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'",
     );
   if (
     req.headers.origin &&
@@ -108,7 +111,18 @@ function invoke(id, name, args) {
   check(Object.hasOwn(registry, name), "Unknown tool");
   const t = registry[name],
     input = t.inputSchema.parse(args);
-  return transaction(id, (u) => t.outputSchema.parse(t.run(u, input)));
+  return transaction(id, (u) => {
+    const before = { ...u.cart };
+    const result = t.outputSchema.parse(t.run(u, input));
+    if (name === "add_to_cart") {
+      snapshot(u, before, u.context?.filters);
+      u.context = { filters: u.context?.filters };
+    }
+    if (result.order) resetCartState(u);
+    if (!["view_cart", "search_restaurants", "get_menu"].includes(name))
+      log(u, name, result.order ?? result);
+    return result;
+  });
 }
 app.use((req, res, next) => {
   const token = req.headers.authorization?.match(/^Bearer (.+)$/i)?.[1];
@@ -136,6 +150,15 @@ app.get("/api/me", (req, res) => {
   let u = read(req.uid);
   res.json({
     profile: u.profile,
+    settings: u.settings ?? {},
+    insights: history(u),
+    audit: u.audit ?? [],
+    gnani: gnani(),
+    gemini: !!process.env.GEMINI_API_KEY,
+    expires:
+      u.context?.id && u.context.id === u.preview?.confirmation_id
+        ? u.preview.expires_at
+        : null,
     cart: invoke(req.uid, "view_cart", {}),
     orders: u.orders.slice(0, 10).map((o) => status(o)),
   });
@@ -146,6 +169,7 @@ app.put("/api/profile", (req, res) =>
       u.cart = {};
       u.preview = null;
       u.context = null;
+      resetCartState(u);
       return (u.profile = profile.parse(req.body));
     }),
   ),
@@ -224,39 +248,205 @@ app.get("/api/events", (req, res) => {
   const timer = setInterval(tick, 2000);
   res.on("close", () => clearInterval(timer));
 });
+
+function snapshot(u, cart, filters) {
+  u.undo = [...(u.undo ?? []).slice(-14), { cart, filters }];
+  u.redo = [];
+}
+const settings = z.strictObject({
+  avoid: z.array(z.string().trim().min(1).max(40)).max(30).optional(),
+  monthly: z.int().min(0).max(1000000).optional(),
+  reminder: z
+    .union([z.literal(""), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)])
+    .optional(),
+  weekdays: z.boolean().optional(),
+  places: z
+    .array(z.object({ label: z.enum(["Home", "Office"]), profile }))
+    .max(2)
+    .optional(),
+  forget: z.boolean().optional(),
+});
+app.post("/api/settings", (req, res) =>
+  res.json(
+    transaction(req.uid, (u) => {
+      const { forget, ...changes } = settings.parse(req.body);
+      u.settings = { ...u.settings, ...changes };
+      if (forget) {
+        u.settings.reset = Date.now();
+        u.settings.avoid = [];
+      }
+      return u.settings;
+    }),
+  ),
+);
+app.get("/api/weather", async (req, res) =>
+  res.json(await weather(read(req.uid).profile.city)),
+);
+const voiceLimit = rateLimit({ limit: 30, windowMs: 60000 });
+app.post(
+  "/api/stt",
+  voiceLimit,
+  express.raw({ type: "audio/wav", limit: "2mb" }),
+  async (req, res) => {
+    check(Buffer.isBuffer(req.body), "Expected audio");
+    res.json({ text: await voice("stt", req.query.lang, req.body) });
+  },
+);
+app.post("/api/tts", voiceLimit, async (req, res) =>
+  res
+    .type("audio/wav")
+    .send(
+      await voice(
+        "tts",
+        req.body.lang,
+        z.string().min(1).max(1500).parse(req.body.text),
+      ),
+    ),
+);
+import { execFile } from "node:child_process";
+let evaluating = false;
+app.post("/api/scenario", (req, res) => {
+  const start = performance.now(),
+    tools = [];
+  const { profile: p, text } = z
+    .object({ profile, text: z.string().trim().min(1).max(600) })
+    .parse(req.body);
+  const u = { profile: p, orders: [], cart: {} };
+  const call = (name, args = {}) => {
+    const t = registry[name];
+    tools.push(name);
+    return t.outputSchema.parse(t.run(u, t.inputSchema.parse(args)));
+  };
+  const answer = reply(text, u, {}, call);
+  res.json({
+    answer,
+    tools,
+    cart: u.cart,
+    ms: Math.round(performance.now() - start),
+    modelCostUSD: 0,
+  });
+});
+app.post(
+  "/api/lab",
+  rateLimit({ limit: 6, windowMs: 60000 }),
+  async (req, res) => {
+    check(!evaluating, "A run is active. Try again shortly.");
+    evaluating = true;
+    try {
+      const { stdout } = await promisify(execFile)(
+        process.execPath,
+        ["evaluate.js", "--json"],
+        {
+          timeout: 60000,
+          windowsHide: true,
+          env: { ...process.env, GEMINI_API_KEY: "", GNANI_API_KEY: "" },
+        },
+      );
+      res.json(JSON.parse(stdout));
+    } finally {
+      evaluating = false;
+    }
+  },
+);
 app.post("/api/chat", async (req, res) => {
   const text = z.string().trim().min(1).max(600).parse(req.body.text);
-  const send = stream(res),
-    id = req.uid,
-    u = read(id);
-  const context = u.context ?? {};
-  function call(name, args = {}) {
-    const result = invoke(id, name, args);
-    send({
-      tool: name,
-      args: name === "place_order" ? {} : args,
-      summary:
-        result.restaurants?.length != null
-          ? result.restaurants.length + " restaurants"
-          : (result.status ??
-            (result.total != null ? "₹" + result.total : "OK")),
-    });
-    return result;
-  }
+  const id = req.uid,
+    send = stream(res);
+  const initial = read(id);
+  const ai = await prepare(text, initial.profile);
+  if (["hi", "te", "ta", "mr", "kn", "en"].includes(req.body.language))
+    ai.lang = req.body.language;
+  send({ engine: ai.engine, lang: ai.lang });
   let answer;
   try {
-    answer = reply(text, u, context, call);
+    answer = transaction(id, (u) => {
+      const context = (u.context ??= {});
+      check(
+        initial.preview?.confirmation_id === u.preview?.confirmation_id &&
+          JSON.stringify(initial.cart) === JSON.stringify(u.cart) &&
+          JSON.stringify(initial.profile) === JSON.stringify(u.profile),
+        "Your cart or profile changed. Please review it.",
+      );
+      const before = { ...u.cart },
+        filters = structuredClone(context.filters);
+      let placed = false;
+      function call(name, args = {}) {
+        const tool = registry[name];
+        const result = tool.outputSchema.parse(
+          tool.run(u, tool.inputSchema.parse(args)),
+        );
+        if (
+          name === "preview_order" ||
+          name === "add_to_cart" ||
+          result.order
+        ) {
+          const c = result.order ?? result,
+            f = context.filters ?? {};
+          check(c.total <= (f.max_price ?? Infinity), "Above your chat budget");
+          check(
+            c.items.every(
+              (d) =>
+                !d.allergens.some((x) => f.exclude_allergens?.includes(x)) &&
+                allowed(d, f.diet ?? (f.veg ? "veg" : "nonveg")),
+            ),
+            "Conflict with your chat restrictions",
+          );
+        }
+        if (result.order) placed = true;
+        log(u, name, result.order ?? result);
+        send({
+          tool: name,
+          args: name === "place_order" ? {} : args,
+          summary: result.restaurants
+            ? result.restaurants.length + " restaurants"
+            : (result.status ??
+              (result.total != null ? "₹" + result.total : "OK")),
+        });
+        return result;
+      }
+      const result = reply(text, u, context, call, ai);
+      if (placed) resetCartState(u);
+      else if (
+        !u.restored &&
+        JSON.stringify(before) !== JSON.stringify(u.cart)
+      ) {
+        snapshot(u, before, filters);
+        delete context.options;
+      }
+      delete u.restored;
+      return result;
+    });
   } catch (e) {
     answer = "I couldn’t do that. " + message(e);
+    transaction(id, (u) => {
+      if (u.context?.id === initial.context?.id && u.context) {
+        delete u.context.id;
+        delete u.context.pending;
+        delete u.context.alternative;
+      }
+      log(u, "Blocked request · cart unchanged");
+    });
     send({ blocked: true });
   }
-  transaction(id, (user) => {
-    user.context = context;
-  });
+  if (ai.weather)
+    answer =
+      ai.weather.city +
+      " · " +
+      ai.weather.temperature +
+      "°C · " +
+      (ai.weather.rain ? "raining" : "dry") +
+      " (Open-Meteo)\n" +
+      answer;
+  else if (ai.weather === null) answer = "Live weather unavailable. " + answer;
   for (const chunk of answer.match(/.{1,22}(?:\s|$)|.{1,22}/gs)) {
     send({ chunk });
     await new Promise((done) => setTimeout(done, 16));
   }
+  const translated = await translate(
+    answer.replaceAll(initial.profile.address, "your address"),
+    ai.lang,
+  );
+  if (translated) send({ translated });
   res.end();
 });
 app.use((e, req, res, next) => {
