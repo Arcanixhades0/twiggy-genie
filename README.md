@@ -78,9 +78,9 @@ Choose English, Hindi, Telugu, Kannada, Marathi or Tamil in the chat header. Aut
 
 ## AI usage log
 
-Codex built and tested the purple interface with React Bits Dither, FadeContent, ShinyText and SpotlightCard. Components were imported from the [React Bits registry](https://reactbits.dev/get-started/mcp) into ui/. SpotlightCard skips the optional grain image when grain is zero. The local shadcn MCP registry configuration is for design work. The separate Twiggy endpoint still serves food ordering tools. Reopen the trusted project in Codex to load its project-scoped MCP configuration.
+Codex built the graphite interface with React Bits Orb, MetallicPaint, BorderGlow, Magnet, TextType, Dither, FadeContent, ShinyText and SpotlightCard. The microphone opens a voice view, which becomes compact once the conversation begins. End voice or press Escape to stop. Expand the tool count, then each action, to inspect tool names and arguments. Components were imported from the [React Bits registry](https://reactbits.dev/get-started/mcp) into ui/. SpotlightCard skips the optional grain image when grain is zero. The local shadcn MCP registry configuration is for design work. The separate Twiggy endpoint still serves food ordering tools. Reopen the trusted project in Codex to load its project-scoped MCP configuration.
 
-See ui/REACT-BITS-LICENSE.md for component terms, public/FLUENT-LICENSE.txt for [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) and public/FONT-LICENSE.txt for Plus Jakarta Sans. Food icons illustrate categories. Dish data and allergen labels come from the dataset.
+See ui/REACT-BITS-LICENSE.md for component terms, public/FLUENT-LICENSE.txt for [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) and public/FONT-LICENSE.txt for Geist. Food icons illustrate categories. Dish data and allergen labels come from the dataset.
 
 On 21 December 2026 OpenAI Codex inspected the supplied data, generated the implementation, illustration, integration tests, evaluation runner and documentation, and ran local checks. It revised budget handling and confirmation controls after testing. The entrant should record further AI use and their own changes, review the implementation and verify all claims before submission.
 

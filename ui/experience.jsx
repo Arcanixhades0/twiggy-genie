@@ -1,6 +1,11 @@
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
-import "@fontsource-variable/plus-jakarta-sans/index.css";
+import "@fontsource-variable/geist/index.css";
+import Orb from "./Orb";
+import Magnet from "./Magnet";
+import BorderGlow from "./BorderGlow";
+import MetallicPaint from "./MetallicPaint";
+import TextType from "./TextType";
 import {
   MapPin,
   ChevronDown,
@@ -27,12 +32,50 @@ import {
   Bike,
   ChefHat,
   CircleCheck,
+  X,
+  Flame,
+  Salad,
+  IceCreamBowl,
+  Dices,
 } from "lucide-react";
 import FadeContent from "./FadeContent";
 import ShinyText from "./ShinyText";
 import SpotlightCard from "./SpotlightCard";
 import Dither from "./Dither";
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const webgl = !!document.createElement("canvas").getContext("webgl2");
+function Aura({ voice = false }) {
+  return (
+    <div className={"aura" + (voice ? " activeAura" : "")}>
+      {webgl && !reduce ? (
+        <Orb
+          colors={
+            voice
+              ? ["#7168ff", "#58f5ff", "#366fff"]
+              : ["#9980ff", "#67dbff", "#3552f7"]
+          }
+          backgroundColor="#090b10"
+          dpr={1.1}
+          size={1.02}
+          wobble={voice ? 2.7 : 1.8}
+          glow={1.28}
+          intro={false}
+          speed={voice ? 1.15 : 0.6}
+          forceHoverState={voice}
+          followCursor={!voice}
+        />
+      ) : (
+        <div className="stillOrb" />
+      )}
+    </div>
+  );
+}
+export function voiceMode(open) {
+  const stage = document.getElementById("voiceStage");
+  stage.hidden = !open;
+  document.querySelector("section").classList.toggle("inVoice", open);
+  mount("voiceOrb", open ? <Aura voice /> : null);
+}
 const roots = new Map();
 const prompts = [
   [
@@ -59,6 +102,7 @@ const prompts = [
   ],
 ];
 const icons = {
+  X,
   MapPin,
   ChevronDown,
   UserRound,
@@ -84,6 +128,20 @@ function mount(id, content) {
 }
 export function startDesign(say) {
   flushSync(() => {
+    mount(
+      "metalMark",
+      webgl && !reduce ? (
+        <MetallicPaint
+          imageSrc="/mark.svg"
+          scale={0.95}
+          speed={0.38}
+          intro={false}
+          dispersion={0.17}
+        />
+      ) : (
+        <img src="/mark.svg" alt="" />
+      ),
+    );
     for (const node of document.querySelectorAll("[data-icon]")) {
       const Icon = icons[node.dataset.icon];
       createRoot(node).render(
@@ -94,10 +152,10 @@ export function startDesign(say) {
       "welcome",
       <>
         <div className="atmosphere" aria-hidden="true">
-          {!reduce && (
+          {webgl && !reduce && (
             <Dither
-              backgroundColor="#ffffff"
-              waveColor="#ac84ff"
+              backgroundColor="#090b10"
+              waveColor="#526cbd"
               colorNum={4}
               waveSpeed={0.028}
               pixelSize={2}
@@ -114,19 +172,37 @@ export function startDesign(say) {
           initialOpacity={0.8}
           className="greeting"
         >
-          <img src="/genie.svg" className="genie" alt="Genie waving hello" />
+          <div className="heroOrb" aria-hidden="true">
+            <Aura />
+          </div>
           <h1>
             What are you{" "}
             <ShinyText
-              color="#7c40ee"
-              shineColor="#b578ff"
+              color="#a4bcff"
+              shineColor="#f0e7ff"
               text="craving?"
               speed={2.6}
               delay={2.8}
               disabled={reduce}
             />
           </h1>
-          <p>Tell me your tastes, budget and timing. I’ll find your match.</p>
+          <p>
+            {reduce ? (
+              "Tell me your tastes, budget and timing."
+            ) : (
+              <TextType
+                text={[
+                  "Tell me your tastes, budget and timing.",
+                  "Try “Something spicy under ₹300 in 30 minutes.”",
+                  "Try “Find a light dinner with no peanuts.”",
+                ]}
+                pauseDuration={6200}
+                typingSpeed={34}
+                deletingSpeed={14}
+                showCursor={false}
+              />
+            )}
+          </p>
         </FadeContent>
         <FadeContent
           trigger="mount"
@@ -135,21 +211,31 @@ export function startDesign(say) {
           className="suggestions"
         >
           <div id="prompts">
-            {prompts.map(([icon, label, text, bg, color]) => (
-              <SpotlightCard
-                theme="light"
-                spotlightColor={color}
-                intensity={0.75}
-                key={icon}
-                style={{ backgroundColor: bg }}
-              >
-                <button onClick={() => say(text)} data-text={text}>
-                  <img src={"/" + icon + ".png"} alt="" />
-                  <ArrowUpRight size={17} />
-                  {label}
-                </button>
-              </SpotlightCard>
-            ))}
+            {prompts.map(([icon, label, text, bg, color], idx) => {
+              const Glyph = [Flame, Salad, IceCreamBowl, Dices][idx];
+              return (
+                <SpotlightCard
+                  theme="dark"
+                  spotlightColor={color}
+                  intensity={0.18}
+                  key={icon}
+                  style={{ backgroundColor: "#16181e" }}
+                >
+                  <button onClick={() => say(text)} data-text={text}>
+                    <Magnet
+                      padding={30}
+                      magnetStrength={5}
+                      maxOffset={5}
+                      disabled={reduce}
+                    >
+                      <Glyph color={color} size={25} strokeWidth={1.7} />
+                    </Magnet>
+                    <ArrowUpRight size={17} />
+                    {label}
+                  </button>
+                </SpotlightCard>
+              );
+            })}
           </div>
         </FadeContent>
       </>,
@@ -271,7 +357,15 @@ export function formatAnswer(node, plain, me, say) {
     content = (
       <>
         {notice && <p>{notice}</p>}
-        <div className="receipt">
+        <BorderGlow
+          className="receipt"
+          borderRadius={17}
+          glowIntensity={0.45}
+          glowColor="222 84 70"
+          backgroundColor="#151920"
+          colors={["#749cff", "#74dadf", "#bb9cff"]}
+          fillOpacity={0.12}
+        >
           <div className="receiptTop">
             <strong>{cart.restaurant}</strong>
             <span>
@@ -301,7 +395,7 @@ export function formatAnswer(node, plain, me, say) {
             </span>
             <strong>₹{cart.total}</strong>
           </div>
-        </div>
+        </BorderGlow>
         {cart.total > 2000 ? "Above ₹2,000. I’ll ask twice. " : ""}Place this
         order? Say “yes” to confirm.
       </>

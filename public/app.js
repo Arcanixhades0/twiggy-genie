@@ -93,7 +93,7 @@ function render(cart) {
   $("clear").hidden = !cart.total;
   if (!cart.total) {
     box.innerHTML =
-      '<div class="empty"><img src="/bag.svg" alt=""><strong>Your cart is empty</strong><p>Ask Genie to add something tasty.</p><button type="button">Browse menu</button></div>';
+      '<div class="empty"><img src="/tote.svg" alt=""><strong>Your cart is empty</strong><p>Add a dish from chat or the menu.</p><button type="button">Browse menu</button></div>';
     box.querySelector("button").onclick = () => $("browse").click();
     return;
   }
@@ -157,7 +157,12 @@ async function refresh() {
       el(
         "div",
         "✓ " +
-          profile.diet +
+          {
+            veg: "Vegetarian",
+            eggetarian: "Eggetarian",
+            jain: "Jain",
+            nonveg: "Non-vegetarian",
+          }[profile.diet] +
           " · Listed allergens checked · ₹" +
           (profile.budget - me.cart.total) +
           " left",
@@ -170,19 +175,26 @@ async function refresh() {
 }
 async function say(text) {
   if (busy || !text.trim()) return;
+  talking.dismissFailure();
   busy = true;
   talking.silence();
   let translation = "",
     language = "en";
-  document.querySelector("main").inert = true;
+  lockConversation(true);
   $("log")
     .querySelectorAll(".actions")
     .forEach((b) => b.remove());
   $("chat").querySelector("input").value = "";
   append(el("div", text, "me"));
   document.querySelectorAll("#log .pick").forEach((b) => (b.disabled = true));
-  const thinking = el("div", "Genie is working…", "thinking");
+  const thinking = el("div", "Thinking…", "thinking");
   append(thinking);
+  const activity = el("details", "", "activity"),
+    status = el("summary", "Checking options…");
+  activity.append(status);
+  let steps = 0,
+    engine = "",
+    blocked = false;
   const answer = el("div", "", "reply");
   try {
     await stream(
@@ -190,19 +202,42 @@ async function say(text) {
       (event) => {
         if (event.engine) {
           language = event.lang;
-          append(el("span", event.engine, "trace"));
+          engine = event.engine;
         }
+        if (event.blocked) blocked = true;
         if (event.translated) {
           translation = event.translated;
           append(el("div", translation, "reply"));
         }
         if (event.tool) {
           const trace = el("details", "", "trace");
+          const labels = {
+            view_cart: "Checked cart",
+            search_restaurants: "Searched restaurants",
+            get_menu: "Read menu",
+            add_to_cart: "Updated cart",
+            preview_order: "Prepared preview",
+            place_order: "Processed confirmation",
+            track_order: "Checked delivery",
+            cancel_order: "Cancelled order",
+          };
           trace.append(
-            el("summary", "✓ " + event.tool + " · " + event.summary),
-            el("div", JSON.stringify(event.args)),
+            el(
+              "summary",
+              "✓ " + (labels[event.tool] ?? event.tool) + " · " + event.summary,
+            ),
+            el("div", event.tool + " " + JSON.stringify(event.args)),
           );
-          append(trace);
+          if (!activity.isConnected) append(activity);
+          activity.append(trace);
+          steps++;
+          status.textContent =
+            steps +
+            " tool " +
+            (steps === 1 ? "call" : "calls") +
+            " · " +
+            engine;
+          bottom();
         }
         if (event.chunk) {
           thinking.remove();
@@ -239,10 +274,24 @@ async function say(text) {
     append(el("p", e.message));
   } finally {
     thinking.remove();
+    if (blocked)
+      status.textContent = "Request blocked · " + steps + " completed steps";
+    else if (steps)
+      status.textContent =
+        steps +
+        " tool " +
+        (steps === 1 ? "call" : "calls") +
+        " · " +
+        (engine === "Rules" ? "Built-in rules" : engine);
     busy = false;
-    document.querySelector("main").inert = false;
-    $("chat").querySelector("input").focus();
+    lockConversation(false);
+    if ($("voiceStage").hidden)
+      $("chat").querySelector("input").focus({ preventScroll: true });
   }
+}
+function lockConversation(value) {
+  for (const n of document.querySelectorAll("#chat,#scroll,aside,.chatbar"))
+    n.inert = value;
 }
 $("chat").onsubmit = (e) => {
   e.preventDefault();
@@ -253,6 +302,7 @@ $("cartJump").onclick = () =>
   document.querySelector("aside").scrollIntoView({ block: "start" });
 $("reset").onclick = async () => {
   if (busy) return;
+  talking.stop();
   await api("reset", {});
   disposeCards();
   $("log").replaceChildren();
@@ -260,6 +310,7 @@ $("reset").onclick = async () => {
 };
 $("clear").onclick = () => say("clear cart");
 function modal(id, title) {
+  if (!$("voiceStage").hidden) talking.stop();
   $("modal").querySelector("h2").textContent = title;
   for (const n of ["auth", "prefs", "connect", "menus"]) $(n).hidden = n !== id;
   $("error").textContent = "";

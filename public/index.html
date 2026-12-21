@@ -6,15 +6,13 @@
     <title>Twiggy Genie • Food assistant</title>
     <link href="/assets/app.css" rel="stylesheet" />
     <link href="/style.css" rel="stylesheet" />
-    <link rel="icon" href="/genie.svg" />
+    <link rel="icon" href="/mark.svg" />
     <script type="module" src="/assets/app.js"></script>
   </head>
   <body>
     <header>
       <div class="brand">
-        <b><i data-icon="Sparkles" data-size="25"></i></b>Twiggy<span
-          >Genie</span
-        >
+        <b id="metalMark" aria-hidden="true"></b>Twiggy<span>Genie</span>
       </div>
       <button id="city">
         <i data-icon="MapPin"></i><span id="cityName">Bengaluru</span
@@ -53,6 +51,18 @@
           </button>
           <button id="cartJump" aria-label="See cart">
             <i data-icon="ShoppingBag"></i><span id="mobileCount">0</span>
+          </button>
+        </div>
+        <div id="voiceStage" hidden>
+          <div id="voiceOrb" aria-hidden="true"></div>
+          <div class="voiceCopy">
+            <strong id="voiceState" role="status">Starting voice…</strong>
+            <span id="voiceHint"
+              >Speak naturally. You can interrupt at any time.</span
+            >
+          </div>
+          <button id="endVoice" aria-label="End voice mode">
+            <i data-icon="X"></i>End voice
           </button>
         </div>
         <div id="scroll">

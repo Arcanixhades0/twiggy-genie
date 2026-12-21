@@ -14,7 +14,7 @@
   "private": true,
   "description": "Local food ordering assistant and Streamable HTTP MCP server",
   "dependencies": {
-    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource-variable/geist": "^5.3.1",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
