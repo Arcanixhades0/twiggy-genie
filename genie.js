@@ -1,0 +1,322 @@
+import { restaurants, allergy, allowed } from "./commerce.js";
+import dishes from "./data/dishes.json" with { type: "json" };
+const vocabulary = new Set(
+  dishes.flatMap((d) => d.name.toLowerCase().match(/[a-z]+/g)),
+);
+const cuisines = [...new Set(restaurants.map((r) => r.cuisine))];
+const words = { one: 1, two: 2, three: 3, four: 4, do: 2, teen: 3, ek: 1 };
+function preview(call, ctx) {
+  const p = call("preview_order");
+  ctx.id = p.confirmation_id;
+  return (
+    p.items.map((i) => i.quantity + " × " + i.name).join(", ") +
+    " from " +
+    p.restaurant +
+    " · ₹" +
+    p.total +
+    " · " +
+    p.eta_minutes +
+    " min to " +
+    p.address +
+    ", " +
+    p.city +
+    ". " +
+    (p.requires_second_confirmation ? "Above ₹2,000. I’ll ask twice. " : "") +
+    "Place this order? Say “yes” to confirm."
+  );
+}
+export function reply(input, u, ctx, call) {
+  const p = u.profile;
+  const t = input
+    .toLowerCase()
+    .replace(/[.!?]+$/, "")
+    .replace(/biryanis/g, "biryani")
+    .replace(/teekha|tikha/g, "spicy")
+    .replace(/pachaas/g, "50")
+    .replace(/(\d),(?=\d{3})/g, "$1")
+    .replace(/\b(dosa|idli|roll|paratha|dessert)s\b/g, "$1");
+  const affirmative = /^(yes|yes please|confirm|haan|han|ha|yes confirm)$/.test(
+    t,
+  );
+  const alternative = ctx.alternative;
+  delete ctx.alternative;
+  if (affirmative && alternative) {
+    call("add_to_cart", alternative);
+    return preview(call, ctx);
+  }
+  if (affirmative) {
+    if (!ctx.id) return "Please review a cart first. What would you like?";
+    const r = call("place_order", { confirmation_id: ctx.id });
+    ctx.id = r.confirmation_id;
+    if (r.needs_confirmation)
+      return (
+        "This costs ₹" +
+        r.total +
+        " which exceeds ₹2,000. Say “yes” again to place it."
+      );
+    ctx.filters = {};
+    return (
+      "Placed at " +
+      r.order.restaurant +
+      " for ₹" +
+      r.total +
+      ". I’ll send live updates here."
+    );
+  }
+  delete ctx.id;
+  if (/^(no|nope|nahi|stop)$/.test(t))
+    return "I’ve held the order. Your cart is still here.";
+  if (/^(track|status|where.*order)/.test(t))
+    return "Latest order · " + call("track_order").status;
+  if (/^cancel (my |the |last )?order$/.test(t))
+    return "Order " + call("cancel_order").status;
+  const cart = call("view_cart"),
+    last = cart.items.at(-1);
+  if (/^(preview|checkout|check out|show cart|place order)$/.test(t)) {
+    if (cart.total > (ctx.filters?.max_price ?? Infinity))
+      return "That exceeds your chat budget. Please reduce the cart first.";
+    return preview(call, ctx);
+  }
+  if (/^clear( cart)?$/.test(t)) {
+    for (const d of cart.items)
+      call("add_to_cart", { dish_id: d.id, quantity: 0, mode: "set" });
+    ctx.filters = {};
+    return "Cart cleared.";
+  }
+  if (/usual|reorder|same as last/.test(t)) {
+    const past = u.orders.find((o) => o.status !== "CANCELLED");
+    if (!past || last)
+      return "I need a past order and an empty cart. What would you like instead?";
+    if (past.items.length > 1)
+      return (
+        "Which of these would you like again: " +
+        past.items.map((i) => i.name).join(", ") +
+        "?"
+      );
+    const d = past.items[0];
+    call("add_to_cart", { dish_id: d.id, quantity: d.quantity });
+    return preview(call, ctx);
+  }
+  const change = /make (it|that)|change quantity|kar do|^remove|^set /.test(t);
+  const swap = /swap|replace|less spicy|milder/.test(t);
+  const q = t.match(
+    /(?:make it |make that |for |^|order |add |x |to |mujhe )(\d+|two|one|three|four|do|teen|ek)\b(?!\s*(?:min|rupee|rs|ke andar|se kam))/,
+  )?.[1];
+  const quantity = words[q] ?? Number(q ?? 1);
+  if ((change || swap) && !last) return "Which dish should I start with?";
+  const target =
+    cart.items.find((i) =>
+      i.name
+        .toLowerCase()
+        .split(" ")
+        .some((w) => t.includes(w) && w.length > 3),
+    ) ?? last;
+  if (change && !swap) {
+    if (!q && !t.startsWith("remove"))
+      return "How many portions would you like?";
+    if (
+      !t.startsWith("remove") &&
+      cart.total + (quantity - target.quantity) * target.price >
+        (ctx.filters?.max_price ?? Infinity)
+    )
+      return (
+        "That would exceed your ₹" +
+        ctx.filters.max_price +
+        " limit. Would you like a cheaper dish?"
+      );
+    const c = call("add_to_cart", {
+      dish_id: target.id,
+      mode: "set",
+      quantity: t.startsWith("remove") ? 0 : quantity,
+    });
+    return c.total ? preview(call, ctx) : "Your cart is empty.";
+  }
+  const f = last || ctx.waiting ? { ...ctx.filters } : {};
+  ctx.waiting = false;
+  const cap = t.match(
+    /(?:under|below|within|budget(?: of)?|up to|less than|₹|rs\.?)\s*₹?\s*(\d+)|(\d+)\s*(?:ke andar|se kam)/,
+  );
+  if (cap) f.max_price = Number(cap[1] ?? cap[2]);
+  const eta = t.match(/(\d+)\s*min/);
+  if (eta) f.max_eta_minutes = +eta[1];
+  if (/less spicy|milder/.test(t)) {
+    delete f.min_spice;
+    f.max_spice = target.spice_level - 1;
+  } else if (/mild|light|not spicy/.test(t)) {
+    delete f.min_spice;
+    f.max_spice = 2;
+  } else if (/spicy|hot\b/.test(t)) {
+    delete f.max_spice;
+    f.min_spice = 4;
+  }
+  if (/\bjain\b/.test(t)) f.diet = "jain";
+  else if (/\bveg(etarian)?\b/.test(t) && !/non[ -]?veg/.test(t)) f.veg = true;
+  if (
+    /vegan|no onion|no garlic|sesame|lactose|without sugar|mustard|celery|almond|cashew|pistachio|walnut|wheat|halal/.test(
+      t,
+    )
+  )
+    return "This menu can’t verify that restriction. I won’t add anything.";
+  const avoid = allergy.options.filter((a) =>
+    new RegExp(
+      "(no |without |allerg|avoid |free of |bina ).{0,24}" +
+        a.replace("_", "[ _-]") +
+        "|" +
+        a.replace("_", "[ _-]") +
+        "[ -]free",
+    ).test(t),
+  );
+  if (/no nuts|nut.free|nut allergy|allergic to nuts|without nuts/.test(t))
+    avoid.push("peanut", "tree_nut");
+  if (/allerg|avoid|without|free\b|\bno |\bbina /.test(t)) {
+    for (const a of allergy.options)
+      if (t.includes(a.replace("_", " "))) avoid.push(a);
+    if (!avoid.length && !/milk|no meat/.test(t))
+      return "I can’t verify that restriction. Which listed allergen should I exclude?";
+  }
+  if (/no meat/.test(t)) f.veg = true;
+  if (/no milk|milk.free/.test(t)) avoid.push("dairy");
+  f.exclude_allergens = [
+    ...new Set([...(f.exclude_allergens ?? []), ...avoid]),
+  ];
+  ctx.filters = f;
+  if (
+    cart.items.some(
+      (i) =>
+        i.allergens.some((a) => f.exclude_allergens.includes(a)) ||
+        !allowed(i, f.diet ?? (f.veg ? "veg" : "nonveg")),
+    )
+  )
+    return "An existing item conflicts with this restriction. Please clear the cart first.";
+  const r = restaurants.find(
+    (r) =>
+      t.includes(r.name.toLowerCase()) &&
+      !/\d/.test(t.split(r.name.toLowerCase())[1]?.[0] ?? ""),
+  );
+  if (!r && /\bfrom [a-z ]+\d+/.test(t))
+    return "I can’t find that restaurant. Which other restaurant should I check?";
+  if (r && !r.is_open)
+    return "That restaurant is closed. Which other one should I try?";
+  const cuisine = cuisines.find((c) =>
+    t.includes(c.toLowerCase().replace(/s$/, "")),
+  );
+  const nameText = (swap ? t.split(/ for | with /).at(-1) : t)
+    .replace(r?.name.toLowerCase() ?? "", "")
+    .replace(/(?:no|without|avoid) \w+|\w+[ -]free/g, "");
+  const terms = (nameText.match(/[a-z]+/g) ?? []).filter(
+    (w) =>
+      vocabulary.has(w) &&
+      !["veg", "regular", "large", "special", "combo"].includes(w),
+  );
+  const id = t.match(/\bd\d{4}\b/)?.[0].toUpperCase();
+  if (
+    !terms.length &&
+    !id &&
+    !cuisine &&
+    !r &&
+    !swap &&
+    !/spicy|lunch|dinner|breakfast|jain|meal|food|recommend|surprise|snack|khana/.test(
+      t,
+    )
+  ) {
+    ctx.waiting = true;
+    return "What sounds good — a cuisine, a dish or a spice level?";
+  }
+  const count = swap ? target.quantity : quantity;
+  const limit = Math.min(p.budget, f.max_price ?? Infinity);
+  const remaining =
+    limit - cart.total + (swap ? target.quantity * target.price : 0);
+  const args = {
+    ...f,
+    max_price: Math.max(1, Math.floor(remaining / count)),
+    cuisine,
+    restaurant_id:
+      r?.id ??
+      (last && (!swap || cart.items.length > 1)
+        ? last.restaurant_id
+        : undefined),
+  };
+  const candidates = call("search_restaurants", args).restaurants.flatMap(
+    (r) => r.dishes,
+  );
+  const options = candidates.filter(
+    (d) =>
+      (!id || id === d.id) &&
+      (!swap || target.id !== d.id) &&
+      terms.every((w) => d.name.toLowerCase().includes(w)) &&
+      (!/non[ -]?veg/.test(t) || d.veg_type === "nonveg") &&
+      d.price * count <= remaining,
+  );
+  const hour = Number(
+    new Date().toLocaleString("en-GB", {
+      hour: "2-digit",
+      timeZone: "Asia/Kolkata",
+    }),
+  );
+  const preferred =
+    hour < 11
+      ? /idli|dosa|upma/i
+      : hour < 17
+        ? /rice|thali|biryani/i
+        : /paneer|roll|noodles/i;
+  const score = (d) =>
+    d.rating -
+    d.eta_minutes / 100 +
+    (!terms.length && preferred.test(d.name) ? 0.45 : 0);
+  const best = options.sort((a, b) => score(b) - score(a))[0];
+  if (!best) {
+    ctx.waiting = true;
+    const relevance = (d) =>
+      score(d) +
+      terms.filter((w) => d.name.toLowerCase().includes(w)).length * 3;
+    const suggestion = (
+      cuisine && !candidates.length
+        ? call("search_restaurants", {
+            ...args,
+            cuisine: undefined,
+          }).restaurants.flatMap((r) => r.dishes)
+        : candidates
+    )
+      .filter(
+        (d) =>
+          cuisine !== "Desserts" &&
+          d.price * count <= remaining &&
+          (!swap || d.id !== target.id),
+      )
+      .sort((a, b) => relevance(b) - relevance(a))[0];
+    if (suggestion)
+      ctx.alternative = {
+        dish_id: suggestion.id,
+        quantity: count,
+        replace_dish_id: swap ? target.id : undefined,
+      };
+    const explain =
+      count * Math.min(...dishes.map((d) => d.price)) > remaining
+        ? " Even the cheapest menu price exceeds this per-person budget. Above ₹2,000 I need two confirmations."
+        : "";
+    return (
+      "No match in open menus for your diet, allergies and ₹" +
+      limit +
+      " limit in " +
+      p.city +
+      "." +
+      explain +
+      " " +
+      (suggestion
+        ? "Add " +
+          count +
+          " × " +
+          suggestion.name +
+          " at ₹" +
+          suggestion.price * count +
+          " instead?"
+        : "Which other dish should I look for?")
+    );
+  }
+  call("add_to_cart", {
+    dish_id: best.id,
+    quantity: count,
+    replace_dish_id: swap ? target.id : undefined,
+  });
+  return preview(call, ctx);
+}

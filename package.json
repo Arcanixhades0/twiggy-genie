@@ -1,0 +1,22 @@
+{
+  "name": "twiggy",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": {
+    "test": "node --test tests.js",
+    "start": "node server.js",
+    "eval": "node evaluate.js"
+  },
+  "keywords": [],
+  "author": "",
+  "private": true,
+  "description": "Local food ordering assistant and Streamable HTTP MCP server",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "prettier": "^3.10.3",
+    "zod": "^4.6.7"
+  },
+  "type": "module"
+}

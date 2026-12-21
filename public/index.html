@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Twiggy Genie • Food assistant</title>
+    <link href="/style.css" rel="stylesheet" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><b>✦</b> Twiggy <i>Genie</i></div>
+      <button id="city">Bengaluru ▾</button
+      ><button id="account">Sign in</button>
+    </header>
+    <main>
+      <section>
+        <div class="bar">
+          <strong><span class="dot"></span> Genie chat</strong
+          ><button id="voice">Sound off</button
+          ><button id="reset">↻ New chat</button>
+        </div>
+        <div id="scroll">
+          <div id="welcome">
+            <img
+              src="bowl.svg"
+              width="226"
+              height="157"
+              alt="A smiling bowl of noodles"
+            />
+            <h1>What are you <em>craving?</em></h1>
+            <p>Tell me your budget, tastes and timing. I’ll find a match.</p>
+            <div id="prompts">
+              <button data-text="Something spicy under ₹300 in 30 minutes">
+                🌶️ &nbsp; Spicy under ₹300 <span>↗</span>
+              </button>
+              <button data-text="Get me a light lunch">
+                🥗 &nbsp; Something light <span>↗</span>
+              </button>
+              <button data-text="A dessert under ₹200">
+                🍮 &nbsp; A sweet treat <span>↗</span>
+              </button>
+              <button data-text="Recommend a meal for me">
+                ✦ &nbsp; Surprise me <span>↗</span>
+              </button>
+            </div>
+          </div>
+          <div id="log" aria-live="polite"></div>
+        </div>
+        <form id="chat">
+          <button type="button" id="browse" title="Browse menus">Menu</button
+          ><button type="button" id="mic" aria-label="Dictate message">
+            <svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+            >
+              <rect x="9" y="2" width="6" height="13" rx="3" />
+              <path d="M5 10a7 7 0 0014 0M12 17v5M8 22h8" />
+            </svg></button
+          ><input
+            placeholder="Ask Genie for a meal…"
+            required
+            maxlength="600"
+            aria-label="Message"
+          /><button class="primary" aria-label="Send">↑</button>
+        </form>
+        <small>Simulated orders · You always confirm before checkout</small>
+      </section>
+      <aside>
+        <div class="bar">
+          <strong>Your cart <span id="count">0</span></strong
+          ><button id="clear">Clear</button>
+        </div>
+        <div id="basket"></div>
+        <div id="bill"></div>
+        <div class="prefs">
+          <div class="bar">
+            <strong>Food preferences</strong><button id="edit">Edit</button>
+          </div>
+          <div id="details"></div>
+        </div>
+        <div id="tracking"></div>
+        <button id="token">Connect MCP ↗</button>
+      </aside>
+    </main>
+    <dialog id="modal">
+      <button id="close" aria-label="Close">×</button>
+      <h2></h2>
+      <form id="prefs">
+        <label
+          >City<select name="city">
+            <option>Bengaluru</option>
+            <option>Mumbai</option>
+            <option>Pune</option>
+            <option>Delhi</option>
+            <option>Hyderabad</option>
+            <option>Chennai</option>
+          </select></label
+        ><label>Address<input name="address" required maxlength="120" /></label
+        ><label
+          >Diet<select name="diet">
+            <option value="veg">Vegetarian</option>
+            <option value="jain">Jain</option>
+            <option value="eggetarian">Eggetarian</option>
+            <option value="nonveg">Non-vegetarian</option>
+          </select></label
+        ><label
+          >Budget (₹)<input
+            type="number"
+            min="1"
+            max="100000"
+            required
+            name="budget"
+        /></label>
+        <fieldset><legend>Exclude allergens</legend></fieldset>
+        <p>
+          Changing preferences clears your cart. ETA uses the city centre unless
+          you set both coordinates.
+        </p>
+        <label>Latitude<input name="lat" type="number" step="any" /></label
+        ><label>Longitude<input name="lng" type="number" step="any" /></label
+        ><button class="primary">Save preferences</button>
+      </form>
+      <form id="auth">
+        <label>Email<input name="email" type="email" required /></label
+        ><label
+          >Password<input
+            name="password"
+            type="password"
+            minlength="10"
+            required
+            placeholder="At least 10 characters" /></label
+        ><button class="primary" value="login">Sign in</button
+        ><button value="signup">Create account</button>
+        <p>
+          New accounts use your current food preferences. Guest carts stay in
+          the guest session.
+        </p>
+      </form>
+      <div id="connect">
+        <p>Use this endpoint in a trusted Streamable HTTP client.</p>
+        <code></code>
+        <p>
+          Your private bearer token gives access to your profile, cart and
+          orders for up to 24 hours.
+        </p>
+        <button class="primary">Copy token</button>
+      </div>
+      <div id="menus">
+        <input
+          id="filter"
+          placeholder="Search dishes and restaurants"
+          aria-label="Search menu"
+        />
+        <div id="results"></div>
+      </div>
+      <p id="error"></p>
+    </dialog>
+  </body>
+</html>

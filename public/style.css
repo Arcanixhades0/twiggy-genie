@@ -1,0 +1,438 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #faf9f6;
+  color: #25221f;
+  font:
+    15px "Segoe UI",
+    sans-serif;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 9px 12px;
+}
+button:hover {
+  background: #fff1e9;
+  color: #be3716;
+}
+button:disabled {
+  opacity: 0.5;
+}
+header,
+.bar,
+.brand,
+#chat,
+main {
+  display: flex;
+  align-items: center;
+}
+header {
+  height: 80px;
+  max-width: 1320px;
+  padding: 0 4%;
+  margin: auto;
+  gap: 14px;
+}
+.brand {
+  font-size: 26px;
+  letter-spacing: -1.4px;
+  font-weight: 800;
+  margin-right: auto;
+  gap: 5px;
+}
+.brand b,
+.primary {
+  background: #f65024;
+  color: white;
+  border-radius: 14px;
+}
+.brand b {
+  width: 38px;
+  text-align: center;
+  line-height: 38px;
+  margin-right: 6px;
+}
+.brand i {
+  font-style: normal;
+  color: #ee461d;
+}
+#city,
+#account,
+#prompts button,
+#token {
+  background: white;
+  border: 1px solid #e5dfd6;
+}
+#account {
+  background: #282521;
+  color: white;
+}
+main {
+  align-items: stretch;
+  max-width: 1320px;
+  height: calc(100dvh - 106px);
+  min-height: 630px;
+  margin: auto;
+  padding: 0 4%;
+  gap: 22px;
+}
+section,
+aside,
+dialog {
+  border: 1px solid #e8e4dd;
+  background: white;
+  border-radius: 24px;
+  box-shadow: 0 4px 14px #3a291306;
+}
+section,
+aside {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+section {
+  flex: 1;
+}
+aside {
+  width: 31%;
+  min-width: 310px;
+  padding: 0 23px 20px;
+  overflow: auto;
+}
+.bar {
+  gap: 7px;
+  min-height: 69px;
+  border-bottom: 1px solid #f0ede8;
+}
+.bar strong {
+  margin-right: auto;
+  font-size: 17px;
+}
+.bar button,
+#token {
+  font-size: 13px;
+  color: #736c64;
+}
+.bar button {
+  padding: 7px;
+}
+section > .bar {
+  padding: 0 24px;
+}
+.dot {
+  display: inline-block;
+  background: #288c59;
+  box-shadow: 0 0 0 4px #e5f7ec;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 9px;
+}
+#scroll {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 5%;
+}
+#welcome {
+  margin: auto;
+  text-align: center;
+}
+h1 {
+  font: normal clamp(32px, 3.6vw, 54px) Georgia;
+  letter-spacing: -2px;
+  margin: 8px 0;
+}
+em {
+  color: #ec4c24;
+}
+p,
+small {
+  color: #746d66;
+  line-height: 1.5;
+}
+p {
+  margin: 8px 0 22px;
+}
+#prompts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 11px;
+  max-width: 485px;
+  margin: auto;
+}
+#prompts button {
+  text-align: left;
+  padding: 15px;
+  font-size: 14px;
+}
+#prompts button:hover,
+#token:hover {
+  border-color: coral;
+}
+#prompts span {
+  float: right;
+  color: #9e9389;
+}
+#chat {
+  margin: 10px 4%;
+  border: 1px solid #ddd7cf;
+  padding: 9px;
+  border-radius: 21px;
+  box-shadow: 0 5px 20px #55300c0b;
+}
+#chat:focus-within {
+  border-color: #ff885e;
+}
+#chat input {
+  border: none;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+}
+#chat .primary {
+  font-size: 25px;
+  width: 44px;
+  height: 44px;
+  line-height: 22px;
+}
+.primary:hover {
+  background: #cc3910;
+  color: white;
+}
+small {
+  text-align: center;
+  font-size: 12px;
+  margin-bottom: 18px;
+}
+#count {
+  background: #fff1e9;
+  color: #dc461d;
+  padding: 3px 9px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+#basket {
+  margin: auto 0;
+  padding: 18px 0;
+}
+.empty {
+  text-align: center;
+}
+.empty p {
+  font-size: 14px;
+  margin: 5px 0;
+}
+.empty svg {
+  display: block;
+  margin: 0 auto 14px;
+  background: #fff2e9;
+  border-radius: 28px;
+  padding: 15px;
+  width: 70px;
+  height: 70px;
+}
+.prefs,
+#bill,
+#tracking {
+  border-top: 1px solid #eeeae5;
+  padding: 16px 0;
+}
+.prefs .bar {
+  min-height: 36px;
+  border: 0;
+  margin-bottom: 6px;
+}
+.prefs .bar strong {
+  font-size: 15px;
+}
+#edit,
+#clear {
+  color: #db4319;
+}
+#details span,
+.trace {
+  display: inline-block;
+  font-size: 13px;
+  background: #f6f5f1;
+  border-radius: 9px;
+  padding: 6px 9px;
+  margin: 3px 5px 3px 0;
+}
+#tracking:empty,
+#bill:empty {
+  display: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px 0;
+  gap: 5px;
+}
+.row button {
+  background: #faf5f0;
+  padding: 5px 10px;
+}
+.wide {
+  width: 100%;
+  margin-top: 10px;
+}
+#log {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.me,
+.reply {
+  width: fit-content;
+  max-width: 90%;
+  padding: 14px 18px;
+  background: #f7f6f3;
+  border-radius: 18px;
+  margin: 12px 0;
+}
+.me {
+  margin-left: auto;
+  background: #fff0e6;
+}
+.reply:before {
+  content: "✦ Genie";
+  color: #dd4419;
+  display: block;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+.trace {
+  font: 12px monospace;
+  cursor: pointer;
+}
+.live {
+  color: #267148;
+  font-size: 14px;
+  margin: 10px 0;
+}
+dialog {
+  width: min(420px, 95vw);
+  padding: 25px;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #221c1755;
+}
+#close {
+  float: right;
+}
+dialog input:not([type="checkbox"]),
+select {
+  border: 1px solid #ddd;
+  width: 100%;
+  padding: 9px;
+  border-radius: 8px;
+  margin: 4px 0 12px;
+}
+fieldset {
+  border: 0;
+  padding: 10px 0;
+}
+fieldset label {
+  display: inline-block;
+  margin: 5px;
+}
+dialog p {
+  font-size: 13px;
+}
+#error {
+  color: #ad3218;
+}
+@media (max-height: 780px) {
+  #welcome img {
+    height: 110px;
+  }
+  #prompts button {
+    padding: 11px;
+  }
+}
+@media (max-width: 830px) {
+  main {
+    display: block;
+    height: auto;
+    padding: 0 12px;
+  }
+  section {
+    height: 78dvh;
+    min-height: 535px;
+  }
+  aside {
+    width: 100%;
+    margin: 12px 0;
+    min-width: 0;
+  }
+  header {
+    height: 64px;
+    gap: 5px;
+  }
+  .brand {
+    font-size: 20px;
+  }
+  .brand b {
+    display: none;
+  }
+  header button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  section > .bar {
+    padding: 0 12px;
+    min-height: 52px;
+  }
+  #welcome img {
+    height: 100px;
+  }
+  #prompts button {
+    font-size: 12px;
+    padding: 10px 4px;
+  }
+  #prompts span {
+    display: none;
+  }
+  #welcome p {
+    font-size: 13px;
+  }
+  small {
+    font-size: 10px;
+  }
+}
+#results {
+  max-height: 55vh;
+  overflow: auto;
+}
+#results details {
+  padding: 14px 0;
+  border-bottom: 1px solid #eee;
+}
+summary {
+  cursor: pointer;
+}
+#results summary {
+  font-weight: bold;
+  font-size: 14px;
+}
+#browse {
+  color: #d84312;
+  background: #fff3eb;
+  font-size: 13px;
+}
