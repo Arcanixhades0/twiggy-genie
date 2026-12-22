@@ -1,4 +1,4 @@
-import { voiceMode } from "../ui/experience.jsx";
+import { voiceMode, voiceEnergy } from "../ui/experience.jsx";
 export function speech({ say, token, enabled, notice, busy }) {
   const mic = document.getElementById("mic"),
     sound = document.getElementById("voice"),
@@ -21,8 +21,22 @@ export function speech({ say, token, enabled, notice, busy }) {
   function phase(label) {
     if (active && state.textContent !== label) state.textContent = label;
   }
-  function level(volume) {
-    stage.style.setProperty("--level", Math.min(1, volume * 6).toFixed(3));
+  let sampleAt = 0;
+  function level(volume, reset = false) {
+    const now = performance.now();
+    const dt = Math.min(100, now - sampleAt);
+    sampleAt = now;
+    // Map a speech range of -48 to -12 dBFS to a 0–1 envelope.
+    const target = Math.max(
+      0,
+      Math.min(1, (20 * Math.log10(Math.max(volume, 0.00001)) + 48) / 36),
+    );
+    const previous = voiceEnergy.current;
+    const tau = target > previous ? 42 : 180;
+    voiceEnergy.current = reset
+      ? 0
+      : previous + (target - previous) * (1 - Math.exp(-dt / tau));
+    stage.style.setProperty("--level", voiceEnergy.current.toFixed(3));
   }
   function finished() {
     responding = false;
@@ -49,6 +63,7 @@ export function speech({ say, token, enabled, notice, busy }) {
   function stop() {
     session++;
     active = false;
+    level(0, true);
     voiceMode(false);
     document.getElementById("voiceHint").textContent =
       "Speak naturally. You can interrupt at any time.";
@@ -132,21 +147,12 @@ export function speech({ say, token, enabled, notice, busy }) {
     mic.classList.add("listening");
     mic.title = "Stop listening";
     if (!audible) sound.click();
-    if (!enabled()) {
-      const R = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!R) throw Error();
-      const r = (recognizer = new R());
-      r.lang = selected() + "-IN";
-      r.continuous = true;
-      r.onspeechstart = silence;
-      r.onstart = () => phase("Listening");
-      r.onresult = (e) => accept(e.results[e.resultIndex][0].transcript);
-      r.onend = () => {
-        if (active) stop();
-      };
-      r.start();
-      return;
-    }
+    const nativeRecognition = !enabled();
+    if (
+      nativeRecognition &&
+      !(window.SpeechRecognition || window.webkitSpeechRecognition)
+    )
+      throw Error();
     const granted = await navigator.mediaDevices.getUserMedia({
       audio: {
         echoCancellation: true,
@@ -160,11 +166,27 @@ export function speech({ say, token, enabled, notice, busy }) {
     ctx = new AudioContext({ sampleRate: 16000 });
     await ctx.resume();
     if (id !== session) return;
-    phase("Listening");
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 1024;
     ctx.createMediaStreamSource(stream).connect(analyser);
-    const signal = new Float32Array(1024);
+    const signal = new Float32Array(analyser.fftSize);
+    if (nativeRecognition) {
+      const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!R) throw Error();
+      const r = (recognizer = new R());
+      r.lang = selected() + "-IN";
+      r.continuous = true;
+      r.onspeechstart = silence;
+      r.onstart = () => phase("Listening");
+      r.onresult = (e) => accept(e.results[e.resultIndex][0].transcript);
+      r.onend = () => {
+        if (active) stop();
+      };
+      r.start();
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+    phase("Listening");
     let chunks = [],
       last = 0,
       start = 0,
@@ -215,6 +237,7 @@ export function speech({ say, token, enabled, notice, busy }) {
           ),
         );
       } else level(rms);
+      if (nativeRecognition) return;
       if (rms > 0.035) {
         last = now;
         if (!recording) {

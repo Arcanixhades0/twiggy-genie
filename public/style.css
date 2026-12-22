@@ -2082,3 +2082,101 @@ dialog textarea:focus {
     animation: none;
   }
 }
+
+/* Keep the heat field behind the app controls and soften it behind messages. */
+#heatwave {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.63;
+  transition: opacity 0.6s ease;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 4%,
+    #fffc 24%,
+    #fff 34%,
+    #ffffff42 56%,
+    #ffffff35 63%,
+    #ffffff85 78%,
+    transparent 100%
+  );
+  background: radial-gradient(
+    ellipse 80% 65% at 40% 90%,
+    #233561,
+    transparent 90%
+  );
+}
+section:has(#welcome[hidden]) #heatwave {
+  opacity: 0.18;
+}
+section.inVoice #heatwave {
+  opacity: 0.46;
+}
+.greeting p {
+  color: #c1c7d6;
+  text-shadow: 0 1px 6px #070914;
+}
+.heroOrb .aura:before {
+  background: radial-gradient(
+    ellipse at center,
+    #101a40 20%,
+    #0c1333c9 59%,
+    transparent 72%
+  );
+  inset: 3%;
+  filter: blur(7px);
+}
+@media (max-width: 600px) {
+  #heatwave {
+    opacity: 0.46;
+  }
+}
+#metalMark .electric-logo {
+  width: 138%;
+  height: 138%;
+  margin: -19%;
+}
+#metalMark {
+  overflow: visible;
+  position: relative;
+}
+#metalMark:has(canvas):before {
+  content: "";
+  background: url(/mark.svg) center/87% no-repeat;
+  inset: 0;
+  opacity: 0.32;
+  position: absolute;
+}
+#metalMark .electric-logo:empty {
+  background: url(/mark.svg) center/68% no-repeat;
+}
+#voiceOrb .activeAura {
+  height: 139%;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 17px #648fff36);
+}
+#voiceOrb .activeAura::after {
+  display: none;
+}
+#voiceOrb:before {
+  border-color: #77c6fe22;
+}
+#voiceOrb:after {
+  opacity: 0.55;
+}
+#voiceOrb canvas {
+  display: block;
+}
+.inVoice:has(#welcome:not([hidden])) #voiceStage {
+  background: radial-gradient(ellipse at center, #0d142975, transparent 70%);
+}
+@media (prefers-reduced-motion: reduce) {
+  #heatwave {
+    opacity: 0.32;
+  }
+  #voiceOrb .activeAura {
+    height: 115%;
+  }
+}

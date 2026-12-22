@@ -7,7 +7,8 @@
     "prestart": "npm run build",
     "test": "node --test tests.js",
     "start": "node --env-file-if-exists=.env server.js",
-    "eval": "node evaluate.js"
+    "eval": "node evaluate.js",
+    "test:effects": "npm run build && node effects.test.cjs"
   },
   "keywords": [],
   "author": "",
@@ -20,6 +21,7 @@
     "express-rate-limit": "^8.7.6",
     "gsap": "^3.15.1",
     "lucide-react": "^1.94.0",
+    "ogl": "^1.0.11",
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -27,6 +29,7 @@
   },
   "type": "module",
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1"
   }
 }

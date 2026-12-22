@@ -4,7 +4,8 @@ import "@fontsource-variable/geist/index.css";
 import Orb from "./Orb";
 import Magnet from "./Magnet";
 import BorderGlow from "./BorderGlow";
-import MetallicPaint from "./MetallicPaint";
+import ElectricLogo from "./ElectricLogo";
+import CrystalizedBall from "./CrystalizedBall";
 import TextType from "./TextType";
 import {
   MapPin,
@@ -41,31 +42,42 @@ import {
 import FadeContent from "./FadeContent";
 import ShinyText from "./ShinyText";
 import SpotlightCard from "./SpotlightCard";
-import Dither from "./Dither";
+import Heatwave from "./Heatwave";
+export const voiceEnergy = { current: 0 };
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const webgl = !!document.createElement("canvas").getContext("webgl2");
 function Aura({ voice = false }) {
   return (
     <div className={"aura" + (voice ? " activeAura" : "")}>
-      {webgl && !reduce ? (
+      {!webgl || reduce ? (
+        <div className="stillOrb" />
+      ) : voice ? (
+        <CrystalizedBall
+          preset="nebula"
+          color="#72baff"
+          size={0.65}
+          particleCount={9500}
+          strands={6}
+          fill={0.61}
+          crackle={0.28}
+          flares={0.34}
+          glow={0.94}
+          speed={0.62}
+          intro={false}
+          interactive={false}
+          energy={voiceEnergy}
+        />
+      ) : (
         <Orb
-          colors={
-            voice
-              ? ["#7168ff", "#58f5ff", "#366fff"]
-              : ["#9980ff", "#67dbff", "#3552f7"]
-          }
+          colors={["#9980ff", "#67dbff", "#3552f7"]}
           backgroundColor="#090b10"
           dpr={1.1}
           size={1.02}
-          wobble={voice ? 2.7 : 1.8}
+          wobble={1.8}
           glow={1.28}
           intro={false}
-          speed={voice ? 1.15 : 0.6}
-          forceHoverState={voice}
-          followCursor={!voice}
+          speed={0.6}
         />
-      ) : (
-        <div className="stillOrb" />
       )}
     </div>
   );
@@ -131,12 +143,20 @@ export function startDesign(say) {
     mount(
       "metalMark",
       webgl && !reduce ? (
-        <MetallicPaint
-          imageSrc="/mark.svg"
-          scale={0.95}
-          speed={0.38}
-          intro={false}
-          dispersion={0.17}
+        <ElectricLogo
+          src="/mark.svg"
+          color="#eefaff"
+          glowColor="#86aaff"
+          scale={0.66}
+          intensity={1.15}
+          glow={1.15}
+          thickness={1.1}
+          speed={1.35}
+          strands={3}
+          fill={0.88}
+          crackle={0.73}
+          arcs={0.7}
+          flicker={0.25}
         />
       ) : (
         <img src="/mark.svg" alt="" />
@@ -148,24 +168,27 @@ export function startDesign(say) {
         <Icon size={Number(node.dataset.size || 18)} strokeWidth={1.85} />,
       );
     }
+    if (webgl && !reduce)
+      mount(
+        "heatwave",
+        <Heatwave
+          colors={["#181539", "#4437ac", "#4581f0", "#8cdfff", "#9963ff"]}
+          backgroundColor="#0d1017"
+          speed={0.48}
+          grain={0.08}
+          heat={1.2}
+          tilt={-12}
+          haze={0.28}
+          fill={0.48}
+          dpr={1}
+          intro={false}
+          mouseInteraction={false}
+          clickWave={false}
+        />,
+      );
     mount(
       "welcome",
       <>
-        <div className="atmosphere" aria-hidden="true">
-          {webgl && !reduce && (
-            <Dither
-              backgroundColor="#090b10"
-              waveColor="#526cbd"
-              colorNum={4}
-              waveSpeed={0.028}
-              pixelSize={2}
-              dpr={1}
-              mouseEffect="ripple"
-              ditherMode="halftone"
-              intro={false}
-            />
-          )}
-        </div>
         <FadeContent
           trigger="mount"
           duration={reduce ? 0.01 : 0.62}

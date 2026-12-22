@@ -49,3 +49,7 @@ A hosted version requires provider usage controls. Guest authentication alone ca
 ## Interface
 
 The browser loads a locally bundled entry point. React owns the welcome screen, preference list, tracking timeline and enhanced chat cards. The existing browser controller owns form input, the stream reader, dialogs and the cart. Plain text renders as each chunk arrives. After refresh, a valid preview can render a receipt derived from the actual server cart. Comparison buttons send ordinary numbered chat turns. The server owns all ordering decisions. Static graphics, fonts and code ship locally. The design-time shadcn registry is independent of the /mcp commerce service.
+
+### Voice animation
+
+The browser measures audio amplitude in `public/speech.js` and smooths the level with a fast attack and slower release. The local adaptation of `ui/CrystalizedBall.jsx` reads that level through a React ref on each animation frame and updates shader uniforms for size, glow and movement. This avoids React renders at audio frame rates. Preserve these edits when refreshing the registry component. The animation itself requires no network calls.
