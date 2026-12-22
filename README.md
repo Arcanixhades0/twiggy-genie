@@ -88,4 +88,4 @@ Codex added the personal features, recommendation and cart logic, optional Gemin
 
 ### Checking the animations
 
-Run `npm run test:effects` with Google Chrome and WebGL 2 available. The test starts a temporary local server, checks the Heatwave canvas and static diamond logo, then feeds three synthetic audio levels to the voice screen. It checks that the crystal radius and glow increase and the mic track stops on exit. Try your own microphone by opening voice mode and allowing microphone access. Reduced motion or missing WebGL can switch the interface to simpler visuals.
+Run `npm run test:effects` with Google Chrome and WebGL 2 available. The test starts a temporary local server, checks the Heatwave canvas and text-only header, then feeds three synthetic audio levels to the voice screen. It checks that the crystal radius and glow increase and the mic track stops on exit. Try your own microphone by opening voice mode and allowing microphone access. Reduced motion or missing WebGL can switch the interface to simpler visuals.

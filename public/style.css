@@ -101,8 +101,7 @@ select:focus-visible {
 #cartJump {
   display: none !important;
 }
-.primary,
-.brand b {
+.primary {
   background: linear-gradient(125deg, #985cfc, #6732e3);
   color: #fff;
   box-shadow:
@@ -130,16 +129,6 @@ header {
   font-size: 25px;
   letter-spacing: -1.4px;
   font-weight: 610;
-}
-.brand b {
-  border-radius: 14px;
-  padding: 9px;
-  margin-right: 10px;
-  transform: rotate(-6deg);
-}
-.brand svg {
-  fill: white;
-  stroke-width: 1.35;
 }
 .brand span {
   color: var(--accent);
@@ -582,9 +571,7 @@ aside {
   font-weight: 590;
   color: var(--accent);
   display: block;
-  background: url(mark.svg) no-repeat 4px center/21px;
-  padding-left: 36px;
-  margin: 0 0 7px -4px;
+  margin-bottom: 7px;
 }
 .trace {
   display: inline-block;
@@ -1037,15 +1024,6 @@ details[open] > :not(summary) {
     font-size: 18px;
     letter-spacing: -1px;
   }
-  .brand b {
-    padding: 6px;
-    border-radius: 10px;
-    margin-right: 6px;
-  }
-  .brand svg {
-    width: 18px;
-    height: 18px;
-  }
   .brand span {
     margin-left: 3px;
   }
@@ -1144,7 +1122,6 @@ details[open] > :not(summary) {
   }
 }
 @media (max-width: 370px) {
-  .brand b,
   #browse i {
     display: none;
   }
@@ -1390,18 +1367,6 @@ button {
 .brand span {
   font-weight: 410;
   color: #a8b0c3;
-}
-#metalMark {
-  width: 34px;
-  height: 34px;
-  margin-right: 6px;
-  box-shadow: none;
-  background: none;
-  padding: 0;
-  transform: none;
-}
-#metalMark img {
-  width: 100%;
 }
 #city {
   font-weight: 440;
@@ -1948,11 +1913,6 @@ dialog textarea:focus {
   }
 }
 @media (max-width: 600px) {
-  #metalMark {
-    width: 31px;
-    height: 31px;
-    margin-right: 4px;
-  }
   #voiceOrb {
     height: 45px;
   }
