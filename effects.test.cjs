@@ -55,9 +55,9 @@ const assert = require("node:assert/strict");
     });
     await p.goto("http://127.0.0.1:" + server.address().port);
     await p.waitForSelector(".empty");
-    for (const c of [".heatwave-container canvas", ".electric-logo canvas"])
+    for (const c of [".heatwave-container canvas", "#metalMark img"])
       await p.waitForSelector(c, { timeout: 6500 });
-    await p.waitForTimeout(800);
+    await p.locator("#metalMark img").evaluate((img) => img.decode());
     await p.click("#mic");
     await p.waitForSelector(".crystalized-ball canvas", { timeout: 8000 });
     const read = async (value) => {

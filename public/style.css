@@ -1392,8 +1392,9 @@ button {
   color: #a8b0c3;
 }
 #metalMark {
-  width: 43px;
-  height: 43px;
+  width: 34px;
+  height: 34px;
+  margin-right: 6px;
   box-shadow: none;
   background: none;
   padding: 0;
@@ -2132,25 +2133,6 @@ section.inVoice #heatwave {
   #heatwave {
     opacity: 0.46;
   }
-}
-#metalMark .electric-logo {
-  width: 138%;
-  height: 138%;
-  margin: -19%;
-}
-#metalMark {
-  overflow: visible;
-  position: relative;
-}
-#metalMark:has(canvas):before {
-  content: "";
-  background: url(/mark.svg) center/87% no-repeat;
-  inset: 0;
-  opacity: 0.32;
-  position: absolute;
-}
-#metalMark .electric-logo:empty {
-  background: url(/mark.svg) center/68% no-repeat;
 }
 #voiceOrb .activeAura {
   height: 139%;

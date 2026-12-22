@@ -4,7 +4,6 @@ import "@fontsource-variable/geist/index.css";
 import Orb from "./Orb";
 import Magnet from "./Magnet";
 import BorderGlow from "./BorderGlow";
-import ElectricLogo from "./ElectricLogo";
 import CrystalizedBall from "./CrystalizedBall";
 import TextType from "./TextType";
 import {
@@ -140,28 +139,6 @@ function mount(id, content) {
 }
 export function startDesign(say) {
   flushSync(() => {
-    mount(
-      "metalMark",
-      webgl && !reduce ? (
-        <ElectricLogo
-          src="/mark.svg"
-          color="#eefaff"
-          glowColor="#86aaff"
-          scale={0.66}
-          intensity={1.15}
-          glow={1.15}
-          thickness={1.1}
-          speed={1.35}
-          strands={3}
-          fill={0.88}
-          crackle={0.73}
-          arcs={0.7}
-          flicker={0.25}
-        />
-      ) : (
-        <img src="/mark.svg" alt="" />
-      ),
-    );
     for (const node of document.querySelectorAll("[data-icon]")) {
       const Icon = icons[node.dataset.icon];
       createRoot(node).render(

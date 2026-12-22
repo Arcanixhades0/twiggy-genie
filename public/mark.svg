@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="180" height="180"><defs><linearGradient id="metal" x1=".1" y1="0" x2=".8" y2="1"><stop stop-color="#7e8ca4"/><stop offset=".34" stop-color="#fff"/><stop offset=".56" stop-color="#a9b7da"/><stop offset=".8" stop-color="#f1f8ff"/><stop offset="1" stop-color="#8894a8"/></linearGradient></defs><path fill="url(#metal)" d="M38 14Q41 5 45 14C54 43 57 46 80 52Q90 56 80 60C57 65 51 72 45 93Q41 103 38 93Q29 67 5 60Q-4 56 5 52C29 44 31 41 38 14ZM79 3Q81-2 83 3Q85 15 97 18Q102 20 97 22Q85 25 83 37Q81 42 79 37Q76 25 64 22Q59 20 64 18Q76 15 79 3Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">
+  <defs>
+    <linearGradient id="silver" x2=".8" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".43" stop-color="#e5ebff"/>
+      <stop offset="1" stop-color="#8c9ec6"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#silver)" d="M18.7 2.8Q20 1 21.3 2.8L34 18.6Q35.1 20 34 21.4L21.3 37.2Q20 39 18.7 37.2L6 21.4Q4.9 20 6 18.6Z"/>
+</svg>
