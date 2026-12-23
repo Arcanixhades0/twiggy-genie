@@ -6,6 +6,7 @@
     "build": "node build.mjs",
     "prestart": "npm run build",
     "test": "node --test tests.js",
+    "test:judge": "node --test judge.test.mjs",
     "start": "node --env-file-if-exists=.env server.js",
     "eval": "node evaluate.js",
     "test:effects": "npm run build && node effects.test.cjs",

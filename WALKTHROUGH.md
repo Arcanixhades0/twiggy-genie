@@ -60,3 +60,12 @@ Open My Genie → Evaluations → Run evaluation. Expand the Delhi chicken birya
 “I kept my original score of 36 out of 40. The new measure checks how Genie handles the request given the stock in each city. It independently scans the raw menu and checks any substitute against a real item. When I accept a substitute, it must still show a preview. The result is 40 appropriate responses, including 17 direct previews, 14 verified substitute previews, seven clarification questions and two cases with no eligible alternative. I haven’t tested the hidden prompts.”
 
 Show the ₹150 dessert examples too. Mumbai offers a labelled savoury option. Hyderabad has no eligible item at that price, so Genie asks what to change. It never raises the budget on its own.
+
+## Two bugs to explain from the MCP rehearsal
+
+Run `npm run test:judge` and open tests 02 and 09 in judge.test.mjs. Both originally failed.
+
+- The field guide said 1 to 5, so a default spice minimum of 1 seemed reasonable. Comparing the IDs returned by all six cities against the raw data exposed 401 missing dishes from open kitchens. Search now includes level 0 unless the user requests a higher minimum. Demonstrate with R001, max_spice 0 and D0013.
+- A swap used to remove the old item before checking whether the new quantity was positive. A zero quantity could remove the old dish without validating its replacement. A swap now requires a positive quantity. A removal must name an existing line with mode set and quantity 0. The test verifies that a rejected change preserves the cart and the old confirmation remains usable.
+
+The strongest evidence comes from showing both the initial failures and the tests that now catch a regression. The organizer’s private test cases are unknown.

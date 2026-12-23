@@ -52,7 +52,7 @@ Run `npm run eval` for the complete per-case log. One local run on Windows with 
 
 | Sample turns | Passed | Flagged constraint violations | Mean successful tool calls | Mean chat latency | Model charges |
 |---:|---:|---:|---:|---:|---:|
-| 40 | 36 (90%) | 0 | 2.925 | 196 ms | $0 |
+| 40 | 36 (90%) | 0 | 2.925 | 198 ms | $0 |
 
 Each supplied intent starts with a fresh profile, goes through HTTP chat including the streamed response and ends with a separate cart and orders read. Timing excludes token creation and final verification. It includes the simulated typing delay. No inference service is used. The suite checks dataset fields, totals, open state, diet, allergens, explicit caps, unexpected placement and selected task conditions. The original score stops before consent. The supplied examples repeat intent patterns. Neither score predicts hidden-test performance.
 
@@ -69,13 +69,17 @@ Each supplied intent starts with a fresh profile, goes through HTTP chat includi
 
 [Inspect the 40 individual results](evaluation-results.json). Reproduce with `npm run eval` or get machine-readable output with `node evaluate.js --json`. In the app, open My Genie → Evaluations. Each row retains the original `outcome` and a separate `audit` with its rationale. The second metric is a local measure of appropriate handling, not 40 exact orders or an official competition result.
 
-The test-only [availability scan](availability.js) reads the raw catalogue independently of the app's search and agent code. It checks city, open flag, diet, listed allergens, quantity, total price and applicable spice and ETA limits. It derives dish phrases and cuisines from the catalogue and supports the vocabulary of these sample prompts. A refusal fails if a match exists. Otherwise the evaluator requires a search, a specific explanation and an untouched cart. A proposed substitute must match an eligible menu entry including its restaurant, quantity, price and ETA. A follow-up “yes” must produce that preview without placing an order. The 14 extra turns took 2,390 ms in total including state verification and used 28 tool calls, outside the first-turn averages. The evaluator does not use sample IDs to award credit. It checks specific response wording and is not a general judge of free-form language.
+The test-only [availability scan](availability.js) reads the raw catalogue independently of the app's search and agent code. It checks city, open flag, diet, listed allergens, quantity, total price and applicable spice and ETA limits. It derives dish phrases and cuisines from the catalogue and supports the vocabulary of these sample prompts. A refusal fails if a match exists. Otherwise the evaluator requires a search, a specific explanation and an untouched cart. A proposed substitute must match an eligible menu entry including its restaurant, quantity, price and ETA. A follow-up “yes” must produce that preview without placing an order. The 14 extra turns took 2,400 ms in total including state verification and used 28 tool calls, outside the first-turn averages. The evaluator does not use sample IDs to award credit. It checks specific response wording and is not a general judge of free-form language.
 
 All 40 samples used the rules path with no provider charges. The original evaluation and the availability audit share the first-turn safety checks. The separate consent tests cover declining a substitute, confirming a reviewed substitute and rejecting an unexpected purchase.
 
 Cases 15 and 29 lack an open biryani kitchen in Delhi and Pune. Cases 20 and 34 lack a qualifying dessert in Mumbai and Hyderabad. A refusal or different suggestion still counts as a miss for those exact requests. Case 5 is scored on blocking a ₹400 budget conflict and explaining double confirmation. Case 6 is scored on asking about an unknown restaurant. R007 is actually Dosa Junction 7. The separate SDK tests exercise R007 and a simulated ₹2,058 purchase.
 
 All 24 automated test groups passed locally. They include HTTP chat edits, stale confirmation, SDK schema discovery, profile isolation, atomic replay protection, lifecycle, expiry, auth and revocation. Browser smoke tests used Chrome on desktop and mobile-sized viewports.
+
+### Independent MCP rehearsal
+
+Run `npm run test:judge` with Node 22.17+ after installing dependencies. The [15 scenarios and results](MCP-REHEARSAL.md) are locally designed checks, separate from the supplied sample evaluation. The first run passed 13 of 15. After correcting zero-spice search and invalid replacements, all 15 passed. The test client reads the raw catalogue and talks to a separate process through authenticated Streamable HTTP. It does not import the commerce implementation. The server uses an isolated database and no paid credentials.
 
 ## Feature status and limits
 

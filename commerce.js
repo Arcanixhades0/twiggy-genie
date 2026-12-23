@@ -160,7 +160,7 @@ function menu(p, r, f) {
         (!f.veg || d.veg_type === "veg") &&
         allowed(d, f.diet ?? "nonveg") &&
         !d.allergens.some((a) => f.exclude_allergens?.includes(a)) &&
-        d.spice_level >= (f.min_spice ?? 1) &&
+        d.spice_level >= (f.min_spice ?? 0) &&
         d.spice_level <= (f.max_spice ?? 5) &&
         [r.name, r.cuisine, d.name].some((s) =>
           s.toLowerCase().includes(f.query?.toLowerCase() ?? ""),
@@ -239,7 +239,7 @@ function tool(description, input, output, run) {
 }
 export const registry = {
   search_restaurants: tool(
-    "Open restaurants in profile city. Filters intersect with profile. Price per dish in INR. Rating is restaurant rating.",
+    "Open restaurants in profile city. Filters intersect with profile. Price per dish in INR. Rating is restaurant rating. Spice bounds are inclusive, from 0 (no spice) to 5.",
     filters,
     z.object({ restaurants: z.array(restaurant) }),
     (u, a) => ({
@@ -270,7 +270,7 @@ export const registry = {
   ),
   view_cart: tool("Current basket and total in rupees", {}, cart, basket),
   add_to_cart: tool(
-    "Add quantity. Use mode set for absolute quantity (0 removes), replace_dish_id for atomic swap.",
+    "Add quantity. Use mode set and quantity 0 to remove an existing line. For an atomic swap supply replace_dish_id and a positive quantity.",
     {
       dish_id: did,
       quantity: z.int().min(0).max(50).default(1),
@@ -279,12 +279,20 @@ export const registry = {
     },
     cart,
     (u, a) => {
+      // A removal targets only dish_id. Validate both operations before mutating.
+      if (a.quantity === 0) {
+        check(
+          a.mode === "set" && !a.replace_dish_id,
+          "A swap requires a positive quantity. Use set with no replacement to remove.",
+        );
+        check(u.cart[a.dish_id], "Missing cart item");
+      }
       if (a.replace_dish_id) {
         check(u.cart[a.replace_dish_id], "Missing swap item");
         delete u.cart[a.replace_dish_id];
       }
       const n = (a.mode === "set" ? 0 : (u.cart[a.dish_id] ?? 0)) + a.quantity;
-      check(n <= 50 && (a.quantity || a.mode === "set"), "Invalid quantity");
+      check(n <= 50, "Invalid quantity");
       if (n) u.cart[a.dish_id] = n;
       else delete u.cart[a.dish_id];
       u.preview = null;

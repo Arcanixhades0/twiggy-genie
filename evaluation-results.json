@@ -5,11 +5,11 @@
     "followups": 14,
     "followupFailures": 0,
     "followupCalls": 28,
-    "followupMs": 2390,
+    "followupMs": 2400,
     "total": 40,
     "violations": 0,
     "averageCalls": 2.925,
-    "meanMs": 196,
+    "meanMs": 198,
     "modelCostUSD": 0
   },
   "rows": [
@@ -30,7 +30,7 @@
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 319
+      "ms": 271
     },
     {
       "audit": {
@@ -49,7 +49,7 @@
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 233
+      "ms": 174
     },
     {
       "audit": {
@@ -71,7 +71,7 @@
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 308
+      "ms": 287
     },
     {
       "audit": {
@@ -85,7 +85,7 @@
       "tools": [
         "view_cart"
       ],
-      "ms": 86
+      "ms": 74
     },
     {
       "audit": {
@@ -103,7 +103,7 @@
         "search_restaurants",
         "search_restaurants"
       ],
-      "ms": 401
+      "ms": 367
     },
     {
       "audit": {
@@ -117,7 +117,7 @@
       "tools": [
         "view_cart"
       ],
-      "ms": 134
+      "ms": 90
     },
     {
       "audit": {
@@ -129,14 +129,14 @@
       "id": 7,
       "text": "a vegetarian dinner without dairy under 350",
       "outcome": "PASS",
-      "answer": "1 × Dabeli (Large) from Urban Junction 109 · ₹92 · 19 min to City centre, Bengaluru. Place this order? Say “yes” to confirm.",
+      "answer": "1 × Jeera Rice from Dosa Co 25 · ₹272 · 24 min to City centre, Bengaluru. Place this order? Say “yes” to confirm.",
       "tools": [
         "view_cart",
         "search_restaurants",
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 232
+      "ms": 169
     },
     {
       "audit": {
@@ -155,7 +155,7 @@
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 214
+      "ms": 167
     },
     {
       "audit": {
@@ -167,14 +167,14 @@
       "id": 9,
       "text": "jain food, gluten free",
       "outcome": "PASS",
-      "answer": "1 × Jeera Rice from Tadka Express 33 · ₹231 · 25 min to City centre, Delhi. Place this order? Say “yes” to confirm.",
+      "answer": "1 × Jeera Rice (Large) from Spice Junction 105 · ₹228 · 33 min to City centre, Delhi. Place this order? Say “yes” to confirm.",
       "tools": [
         "view_cart",
         "search_restaurants",
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 135
+      "ms": 200
     },
     {
       "audit": {
@@ -197,7 +197,7 @@
         "search_restaurants",
         "search_restaurants"
       ],
-      "ms": 259
+      "ms": 311
     },
     {
       "audit": {
@@ -211,7 +211,7 @@
       "tools": [
         "view_cart"
       ],
-      "ms": 57
+      "ms": 59
     },
     {
       "audit": {
@@ -233,7 +233,7 @@
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 294
+      "ms": 323
     },
     {
       "audit": {
@@ -252,7 +252,7 @@
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 185
+      "ms": 199
     },
     {
       "audit": {
@@ -271,7 +271,7 @@
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 200
+      "ms": 155
     },
     {
       "audit": {
@@ -294,7 +294,7 @@
         "search_restaurants",
         "search_restaurants"
       ],
-      "ms": 321
+      "ms": 311
     },
     {
       "audit": {
@@ -306,14 +306,14 @@
       "id": 16,
       "text": "jain food, gluten free",
       "outcome": "PASS",
-      "answer": "1 × Lemon Rice from Tiffin Hub 10 · ₹409 · 27 min to City centre, Hyderabad. Place this order? Say “yes” to confirm.",
+      "answer": "1 × Lemon Rice (Large) from Chaat Darbar 34 · ₹231 · 25 min to City centre, Hyderabad. Place this order? Say “yes” to confirm.",
       "tools": [
         "view_cart",
         "search_restaurants",
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 137
+      "ms": 139
     },
     {
       "audit": {
@@ -336,7 +336,7 @@
         "search_restaurants",
         "search_restaurants"
       ],
-      "ms": 188
+      "ms": 263
     },
     {
       "audit": {
@@ -350,7 +350,7 @@
       "tools": [
         "view_cart"
       ],
-      "ms": 43
+      "ms": 49
     },
     {
       "audit": {
@@ -372,7 +372,7 @@
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 276
+      "ms": 295
     },
     {
       "audit": {
@@ -395,7 +395,7 @@
         "search_restaurants",
         "search_restaurants"
       ],
-      "ms": 263
+      "ms": 360
     },
     {
       "audit": {
@@ -407,14 +407,14 @@
       "id": 21,
       "text": "a vegetarian dinner without dairy under 350",
       "outcome": "PASS",
-      "answer": "1 × Schezwan Fried Rice (Combo) from Coastal Corner 75 · ₹272 · 25 min to City centre, Delhi. Place this order? Say “yes” to confirm.",
+      "answer": "1 × Jeera Rice (Large) from Spice Junction 105 · ₹228 · 33 min to City centre, Delhi. Place this order? Say “yes” to confirm.",
       "tools": [
         "view_cart",
         "search_restaurants",
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 214
+      "ms": 198
     },
     {
       "audit": {
@@ -433,7 +433,7 @@
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 185
+      "ms": 230
     },
     {
       "audit": {
@@ -452,7 +452,7 @@
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 166
+      "ms": 196
     },
     {
       "audit": {
@@ -475,7 +475,7 @@
         "search_restaurants",
         "search_restaurants"
       ],
-      "ms": 264
+      "ms": 250
     },
     {
       "audit": {
@@ -489,7 +489,7 @@
       "tools": [
         "view_cart"
       ],
-      "ms": 59
+      "ms": 46
     },
     {
       "audit": {
@@ -511,7 +511,7 @@
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 323
+      "ms": 307
     },
     {
       "audit": {
@@ -523,14 +523,14 @@
       "id": 27,
       "text": "a dessert under 150",
       "outcome": "PASS",
-      "answer": "1 × Gulab Jamun (Large) from Sweet Co 111 · ₹126 · 35 min to City centre, Delhi. Place this order? Say “yes” to confirm.",
+      "answer": "1 × Gulab Jamun (Combo) from Sweet Co 111 · ₹100 · 45 min to City centre, Delhi. Place this order? Say “yes” to confirm.",
       "tools": [
         "view_cart",
         "search_restaurants",
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 169
+      "ms": 109
     },
     {
       "audit": {
@@ -549,7 +549,7 @@
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 154
+      "ms": 184
     },
     {
       "audit": {
@@ -572,7 +572,7 @@
         "search_restaurants",
         "search_restaurants"
       ],
-      "ms": 276
+      "ms": 306
     },
     {
       "audit": {
@@ -591,7 +591,7 @@
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 122
+      "ms": 138
     },
     {
       "audit": {
@@ -608,13 +608,13 @@
       "id": 31,
       "text": "chinese food, I am allergic to soy",
       "outcome": "PASS",
-      "answer": "No match for Chinese in open menus in Bengaluru within ₹1000 and your restrictions. Add 1 × Dabeli (Large) from Urban Junction 109 for ₹92 (19 min) instead? Say “yes” to review or “no” to decline.",
+      "answer": "No match for Chinese in open menus in Bengaluru within ₹1000 and your restrictions. Add 1 × Jeera Rice from Dosa Co 25 for ₹272 (24 min) instead? Say “yes” to review or “no” to decline.",
       "tools": [
         "view_cart",
         "search_restaurants",
         "search_restaurants"
       ],
-      "ms": 311
+      "ms": 262
     },
     {
       "audit": {
@@ -628,7 +628,7 @@
       "tools": [
         "view_cart"
       ],
-      "ms": 45
+      "ms": 58
     },
     {
       "audit": {
@@ -650,7 +650,7 @@
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 218
+      "ms": 293
     },
     {
       "audit": {
@@ -668,7 +668,7 @@
         "search_restaurants",
         "search_restaurants"
       ],
-      "ms": 184
+      "ms": 216
     },
     {
       "audit": {
@@ -687,7 +687,7 @@
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 155
+      "ms": 152
     },
     {
       "audit": {
@@ -706,7 +706,7 @@
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 154
+      "ms": 139
     },
     {
       "audit": {
@@ -718,14 +718,14 @@
       "id": 37,
       "text": "jain food, gluten free",
       "outcome": "PASS",
-      "answer": "1 × Medu Vada from Sweet Corner 85 · ₹341 · 21 min to City centre, Bengaluru. Place this order? Say “yes” to confirm.",
+      "answer": "1 × Jeera Rice from Dosa Co 25 · ₹272 · 24 min to City centre, Bengaluru. Place this order? Say “yes” to confirm.",
       "tools": [
         "view_cart",
         "search_restaurants",
         "add_to_cart",
         "preview_order"
       ],
-      "ms": 120
+      "ms": 168
     },
     {
       "audit": {
@@ -748,7 +748,7 @@
         "search_restaurants",
         "search_restaurants"
       ],
-      "ms": 309
+      "ms": 261
     },
     {
       "audit": {
@@ -762,7 +762,7 @@
       "tools": [
         "view_cart"
       ],
-      "ms": 43
+      "ms": 62
     },
     {
       "audit": {
@@ -779,12 +779,12 @@
       "id": 40,
       "text": "egg fried rice please",
       "outcome": "PASS",
-      "answer": "No match for egg fried rice in open menus in Hyderabad within ₹1000 and your restrictions. Add 1 × Lemon Rice from Tiffin Hub 10 for ₹409 (27 min) instead? Say “yes” to review or “no” to decline.",
+      "answer": "No match for egg fried rice in open menus in Hyderabad within ₹1000 and your restrictions. Add 1 × Lemon Rice (Large) from Chaat Darbar 34 for ₹231 (25 min) instead? Say “yes” to review or “no” to decline.",
       "tools": [
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 233
+      "ms": 264
     }
   ]
 }
