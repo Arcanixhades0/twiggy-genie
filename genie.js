@@ -473,9 +473,13 @@ export function reply(input, u, ctx, call, ai = {}) {
     ctx.waiting = true;
     const relevance = (d) =>
       score(d) +
-      terms.filter((w) => d.name.toLowerCase().includes(w)).length * 3;
+      terms.filter((w) => d.name.toLowerCase().includes(w)).length * 3 +
+      (cuisine === "Desserts" && /puri|vada pav|dabeli|chaat/i.test(d.name)
+        ? 3
+        : 0) +
+      (terms.includes("prawn") && /fish|curry/i.test(d.name) ? 3 : 0);
     const suggestion = (
-      cuisine && !candidates.length && cuisine !== "Desserts"
+      cuisine && !candidates.length
         ? call("search_restaurants", {
             ...args,
             cuisine: undefined,
@@ -485,7 +489,7 @@ export function reply(input, u, ctx, call, ai = {}) {
       .filter(
         (d) =>
           !exclude(d, u) &&
-          cuisine !== "Desserts" &&
+          (!/non[ -]?veg/.test(t) || d.veg_type === "nonveg") &&
           !pastDish &&
           d.price * count <= remaining &&
           (!swap || d.id !== target.id),
@@ -501,33 +505,27 @@ export function reply(input, u, ctx, call, ai = {}) {
       count * Math.min(...dishes.map((d) => d.price)) > remaining
         ? " Even the cheapest menu price exceeds this per-person budget. Above ₹2,000 I need two confirmations."
         : "";
-    if (cuisine === "Desserts" && !suggestion)
+    const requested =
+      id ||
+      terms.join(" ") ||
+      (cuisine === "Desserts" ? "dessert" : cuisine) ||
+      "this request";
+    const reason = `No match for ${requested} in open menus in ${p.city} within ₹${limit} and your restrictions.`;
+    if (!suggestion)
       return (
-        "No match in open menus for dessert within ₹" +
-        limit +
-        " in " +
-        p.city +
-        " with your restrictions. Which other dish should I check?"
+        reason +
+        explain +
+        " Your cart is unchanged. Which other dish or budget should I check?"
       );
+    const kitchen = restaurants.find((r) => r.id === suggestion.restaurant_id);
+    const kind =
+      cuisine === "Desserts" && kitchen.cuisine !== "Desserts"
+        ? " This is a savoury alternative."
+        : "";
     return (
-      "No match in open menus for " +
-      (cuisine ? cuisine + " with " : "") +
-      "your filters and ₹" +
-      limit +
-      " limit in " +
-      p.city +
-      "." +
-      explain +
-      " " +
-      (suggestion
-        ? "Add " +
-          count +
-          " × " +
-          suggestion.name +
-          " at ₹" +
-          suggestion.price * count +
-          " instead?"
-        : "Which other dish should I look for?")
+      reason +
+      kind +
+      ` Add ${count} × ${suggestion.name} from ${kitchen.name} for ₹${suggestion.price * count} (${suggestion.eta_minutes} min) instead? Say “yes” to review or “no” to decline.`
     );
   }
   call("add_to_cart", {

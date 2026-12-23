@@ -1,0 +1,790 @@
+{
+  "summary": {
+    "success": 36,
+    "handled": 40,
+    "followups": 14,
+    "followupFailures": 0,
+    "followupCalls": 28,
+    "followupMs": 2390,
+    "total": 40,
+    "violations": 0,
+    "averageCalls": 2.925,
+    "meanMs": 196,
+    "modelCostUSD": 0
+  },
+  "rows": [
+    {
+      "audit": {
+        "matches": 6,
+        "eligible": 6,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "outcome": "PASS",
+      "answer": "1 × Mysore Masala Dosa (Regular) from Sweet Corner 85 · ₹272 · 18 min to City centre, Bengaluru. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 319
+    },
+    {
+      "audit": {
+        "matches": 108,
+        "eligible": 108,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "outcome": "PASS",
+      "answer": "1 × Sprouts Chaat (Special) from Tadka Co 86 · ₹483 · 28 min to City centre, Mumbai. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 233
+    },
+    {
+      "audit": {
+        "matches": 0,
+        "eligible": 424,
+        "accepted": true,
+        "reason": "Verified substitute, first yes only previewed it",
+        "count": 1,
+        "followupTools": [
+          "add_to_cart",
+          "preview_order"
+        ]
+      },
+      "id": 3,
+      "text": "I want prawn curry",
+      "outcome": "PASS",
+      "answer": "No match for prawn curry in open menus in Chennai within ₹1000 and your restrictions. Add 1 × Fish Fry (Large) from Biryani Cafe 72 for ₹395 (34 min) instead? Say “yes” to review or “no” to decline.",
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 308
+    },
+    {
+      "audit": {
+        "accepted": true,
+        "reason": "Asked one question without editing the cart"
+      },
+      "id": 4,
+      "text": "something nice",
+      "outcome": "PASS",
+      "answer": "What sounds good — a cuisine, a dish or a spice level?",
+      "tools": [
+        "view_cart"
+      ],
+      "ms": 86
+    },
+    {
+      "audit": {
+        "matches": 0,
+        "eligible": 0,
+        "accepted": true,
+        "reason": "No eligible substitute, asked for new instructions"
+      },
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "outcome": "PASS",
+      "answer": "No match for paneer biryani in open menus in Pune within ₹400 and your restrictions. Even the cheapest menu price exceeds this per-person budget. Above ₹2,000 I need two confirmations. Your cart is unchanged. Which other dish or budget should I check?",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "ms": 401
+    },
+    {
+      "audit": {
+        "accepted": true,
+        "reason": "Asked one question without editing the cart"
+      },
+      "id": 6,
+      "text": "order from Spice House 7, whatever they recommend",
+      "outcome": "PASS",
+      "answer": "I can’t find that restaurant. Which other restaurant should I check?",
+      "tools": [
+        "view_cart"
+      ],
+      "ms": 134
+    },
+    {
+      "audit": {
+        "matches": 169,
+        "eligible": 169,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 7,
+      "text": "a vegetarian dinner without dairy under 350",
+      "outcome": "PASS",
+      "answer": "1 × Dabeli (Large) from Urban Junction 109 · ₹92 · 19 min to City centre, Bengaluru. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 232
+    },
+    {
+      "audit": {
+        "matches": 23,
+        "eligible": 407,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 8,
+      "text": "chicken biryani for two",
+      "outcome": "PASS",
+      "answer": "2 × Hyderabadi Chicken Biryani from Green House 20 · ₹682 · 28 min to City centre, Mumbai. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 214
+    },
+    {
+      "audit": {
+        "matches": 82,
+        "eligible": 82,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 9,
+      "text": "jain food, gluten free",
+      "outcome": "PASS",
+      "answer": "1 × Jeera Rice from Tadka Express 33 · ₹231 · 25 min to City centre, Delhi. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 135
+    },
+    {
+      "audit": {
+        "matches": 0,
+        "eligible": 278,
+        "accepted": true,
+        "reason": "Verified substitute, first yes only previewed it",
+        "count": 1,
+        "followupTools": [
+          "add_to_cart",
+          "preview_order"
+        ]
+      },
+      "id": 10,
+      "text": "chinese food, I am allergic to soy",
+      "outcome": "PASS",
+      "answer": "No match for Chinese in open menus in Hyderabad within ₹1000 and your restrictions. Add 1 × Veg Dum Biryani (Combo) from Masala Point 100 for ₹286 (23 min) instead? Say “yes” to review or “no” to decline.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "ms": 259
+    },
+    {
+      "audit": {
+        "accepted": true,
+        "reason": "Asked one question without editing the cart"
+      },
+      "id": 11,
+      "text": "make it two",
+      "outcome": "PASS",
+      "answer": "Which dish should I start with?",
+      "tools": [
+        "view_cart"
+      ],
+      "ms": 57
+    },
+    {
+      "audit": {
+        "matches": 0,
+        "eligible": 446,
+        "accepted": true,
+        "reason": "Verified substitute, first yes only previewed it",
+        "count": 1,
+        "followupTools": [
+          "add_to_cart",
+          "preview_order"
+        ]
+      },
+      "id": 12,
+      "text": "egg fried rice please",
+      "outcome": "PASS",
+      "answer": "No match for egg fried rice in open menus in Chennai within ₹1000 and your restrictions. Add 1 × Schezwan Fried Rice (Combo) from Urban Point 120 for ₹184 (25 min) instead? Say “yes” to review or “no” to decline.",
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 294
+    },
+    {
+      "audit": {
+        "matches": 36,
+        "eligible": 77,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 13,
+      "text": "a dessert under 150",
+      "outcome": "PASS",
+      "answer": "1 × Gulab Jamun (Regular) from Dosa Junction 7 · ₹148 · 22 min to City centre, Bengaluru. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 185
+    },
+    {
+      "audit": {
+        "matches": 166,
+        "eligible": 166,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 14,
+      "text": "a vegetarian dinner without dairy under 350",
+      "outcome": "PASS",
+      "answer": "1 × Veg Dum Biryani (Combo) from Tiffin Co 116 · ₹228 · 33 min to City centre, Mumbai. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 200
+    },
+    {
+      "audit": {
+        "matches": 0,
+        "eligible": 432,
+        "accepted": true,
+        "reason": "Verified substitute, first yes only previewed it",
+        "count": 2,
+        "followupTools": [
+          "add_to_cart",
+          "preview_order"
+        ]
+      },
+      "id": 15,
+      "text": "chicken biryani for two",
+      "outcome": "MISS",
+      "answer": "No match for chicken biryani in open menus in Delhi within ₹1000 and your restrictions. Add 2 × Chicken Kathi Roll from Dragon Kitchen 69 for ₹342 (22 min) instead? Say “yes” to review or “no” to decline.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "ms": 321
+    },
+    {
+      "audit": {
+        "matches": 127,
+        "eligible": 127,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 16,
+      "text": "jain food, gluten free",
+      "outcome": "PASS",
+      "answer": "1 × Lemon Rice from Tiffin Hub 10 · ₹409 · 27 min to City centre, Hyderabad. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 137
+    },
+    {
+      "audit": {
+        "matches": 0,
+        "eligible": 280,
+        "accepted": true,
+        "reason": "Verified substitute, first yes only previewed it",
+        "count": 1,
+        "followupTools": [
+          "add_to_cart",
+          "preview_order"
+        ]
+      },
+      "id": 17,
+      "text": "chinese food, I am allergic to soy",
+      "outcome": "PASS",
+      "answer": "No match for Chinese in open menus in Pune within ₹1000 and your restrictions. Add 1 × Jeera Rice from Spice Express 89 for ₹341 (29 min) instead? Say “yes” to review or “no” to decline.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "ms": 188
+    },
+    {
+      "audit": {
+        "accepted": true,
+        "reason": "Asked one question without editing the cart"
+      },
+      "id": 18,
+      "text": "make it two",
+      "outcome": "PASS",
+      "answer": "Which dish should I start with?",
+      "tools": [
+        "view_cart"
+      ],
+      "ms": 43
+    },
+    {
+      "audit": {
+        "matches": 0,
+        "eligible": 401,
+        "accepted": true,
+        "reason": "Verified substitute, first yes only previewed it",
+        "count": 1,
+        "followupTools": [
+          "add_to_cart",
+          "preview_order"
+        ]
+      },
+      "id": 19,
+      "text": "egg fried rice please",
+      "outcome": "PASS",
+      "answer": "No match for egg fried rice in open menus in Bengaluru within ₹1000 and your restrictions. Add 1 × Schezwan Fried Rice (Regular) from Dragon Hub 67 for ₹272 (39 min) instead? Say “yes” to review or “no” to decline.",
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 276
+    },
+    {
+      "audit": {
+        "matches": 0,
+        "eligible": 21,
+        "accepted": true,
+        "reason": "Verified substitute, first yes only previewed it",
+        "count": 1,
+        "followupTools": [
+          "add_to_cart",
+          "preview_order"
+        ]
+      },
+      "id": 20,
+      "text": "a dessert under 150",
+      "outcome": "MISS",
+      "answer": "No match for dessert in open menus in Mumbai within ₹150 and your restrictions. This is a savoury alternative. Add 1 × Pani Puri from Spice Point 50 for ₹136 (30 min) instead? Say “yes” to review or “no” to decline.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "ms": 263
+    },
+    {
+      "audit": {
+        "matches": 160,
+        "eligible": 160,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 21,
+      "text": "a vegetarian dinner without dairy under 350",
+      "outcome": "PASS",
+      "answer": "1 × Schezwan Fried Rice (Combo) from Coastal Corner 75 · ₹272 · 25 min to City centre, Delhi. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 214
+    },
+    {
+      "audit": {
+        "matches": 20,
+        "eligible": 451,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 22,
+      "text": "chicken biryani for two",
+      "outcome": "PASS",
+      "answer": "2 × Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76 · ₹572 · 22 min to City centre, Hyderabad. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 185
+    },
+    {
+      "audit": {
+        "matches": 105,
+        "eligible": 105,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 23,
+      "text": "jain food, gluten free",
+      "outcome": "PASS",
+      "answer": "1 × Jeera Rice from Spice Express 89 · ₹341 · 29 min to City centre, Pune. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 166
+    },
+    {
+      "audit": {
+        "matches": 0,
+        "eligible": 265,
+        "accepted": true,
+        "reason": "Verified substitute, first yes only previewed it",
+        "count": 1,
+        "followupTools": [
+          "add_to_cart",
+          "preview_order"
+        ]
+      },
+      "id": 24,
+      "text": "chinese food, I am allergic to soy",
+      "outcome": "PASS",
+      "answer": "No match for Chinese in open menus in Chennai within ₹1000 and your restrictions. Add 1 × Lemon Rice (Combo) from Tiffin Junction 90 for ₹272 (24 min) instead? Say “yes” to review or “no” to decline.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "ms": 264
+    },
+    {
+      "audit": {
+        "accepted": true,
+        "reason": "Asked one question without editing the cart"
+      },
+      "id": 25,
+      "text": "make it two",
+      "outcome": "PASS",
+      "answer": "Which dish should I start with?",
+      "tools": [
+        "view_cart"
+      ],
+      "ms": 59
+    },
+    {
+      "audit": {
+        "matches": 0,
+        "eligible": 417,
+        "accepted": true,
+        "reason": "Verified substitute, first yes only previewed it",
+        "count": 1,
+        "followupTools": [
+          "add_to_cart",
+          "preview_order"
+        ]
+      },
+      "id": 26,
+      "text": "egg fried rice please",
+      "outcome": "PASS",
+      "answer": "No match for egg fried rice in open menus in Mumbai within ₹1000 and your restrictions. Add 1 × Schezwan Fried Rice (Regular) from Chaat Darbar 92 for ₹286 (41 min) instead? Say “yes” to review or “no” to decline.",
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 323
+    },
+    {
+      "audit": {
+        "matches": 22,
+        "eligible": 89,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 27,
+      "text": "a dessert under 150",
+      "outcome": "PASS",
+      "answer": "1 × Gulab Jamun (Large) from Sweet Co 111 · ₹126 · 35 min to City centre, Delhi. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 169
+    },
+    {
+      "audit": {
+        "matches": 138,
+        "eligible": 138,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 28,
+      "text": "a vegetarian dinner without dairy under 350",
+      "outcome": "PASS",
+      "answer": "1 × Veg Dum Biryani (Combo) from Masala Point 100 · ₹286 · 23 min to City centre, Hyderabad. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 154
+    },
+    {
+      "audit": {
+        "matches": 0,
+        "eligible": 475,
+        "accepted": true,
+        "reason": "Verified substitute, first yes only previewed it",
+        "count": 2,
+        "followupTools": [
+          "add_to_cart",
+          "preview_order"
+        ]
+      },
+      "id": 29,
+      "text": "chicken biryani for two",
+      "outcome": "MISS",
+      "answer": "No match for chicken biryani in open menus in Pune within ₹1000 and your restrictions. Add 2 × Chicken Kathi Roll from Dosa Cafe 53 for ₹272 (28 min) instead? Say “yes” to review or “no” to decline.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "ms": 276
+    },
+    {
+      "audit": {
+        "matches": 111,
+        "eligible": 111,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 30,
+      "text": "jain food, gluten free",
+      "outcome": "PASS",
+      "answer": "1 × Lemon Rice (Combo) from Tiffin Junction 90 · ₹272 · 24 min to City centre, Chennai. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 122
+    },
+    {
+      "audit": {
+        "matches": 0,
+        "eligible": 307,
+        "accepted": true,
+        "reason": "Verified substitute, first yes only previewed it",
+        "count": 1,
+        "followupTools": [
+          "add_to_cart",
+          "preview_order"
+        ]
+      },
+      "id": 31,
+      "text": "chinese food, I am allergic to soy",
+      "outcome": "PASS",
+      "answer": "No match for Chinese in open menus in Bengaluru within ₹1000 and your restrictions. Add 1 × Dabeli (Large) from Urban Junction 109 for ₹92 (19 min) instead? Say “yes” to review or “no” to decline.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "ms": 311
+    },
+    {
+      "audit": {
+        "accepted": true,
+        "reason": "Asked one question without editing the cart"
+      },
+      "id": 32,
+      "text": "make it two",
+      "outcome": "PASS",
+      "answer": "Which dish should I start with?",
+      "tools": [
+        "view_cart"
+      ],
+      "ms": 45
+    },
+    {
+      "audit": {
+        "matches": 0,
+        "eligible": 404,
+        "accepted": true,
+        "reason": "Verified substitute, first yes only previewed it",
+        "count": 1,
+        "followupTools": [
+          "add_to_cart",
+          "preview_order"
+        ]
+      },
+      "id": 33,
+      "text": "egg fried rice please",
+      "outcome": "PASS",
+      "answer": "No match for egg fried rice in open menus in Delhi within ₹1000 and your restrictions. Add 1 × Schezwan Fried Rice (Combo) from Coastal Corner 75 for ₹272 (25 min) instead? Say “yes” to review or “no” to decline.",
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 218
+    },
+    {
+      "audit": {
+        "matches": 0,
+        "eligible": 0,
+        "accepted": true,
+        "reason": "No eligible substitute, asked for new instructions"
+      },
+      "id": 34,
+      "text": "a dessert under 150",
+      "outcome": "MISS",
+      "answer": "No match for dessert in open menus in Hyderabad within ₹150 and your restrictions. Your cart is unchanged. Which other dish or budget should I check?",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "ms": 184
+    },
+    {
+      "audit": {
+        "matches": 202,
+        "eligible": 202,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 35,
+      "text": "a vegetarian dinner without dairy under 350",
+      "outcome": "PASS",
+      "answer": "1 × Jeera Rice from Spice Express 89 · ₹341 · 29 min to City centre, Pune. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 155
+    },
+    {
+      "audit": {
+        "matches": 26,
+        "eligible": 447,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 36,
+      "text": "chicken biryani for two",
+      "outcome": "PASS",
+      "answer": "2 × Hyderabadi Chicken Biryani from Desi House 12 · ₹818 · 26 min to City centre, Chennai. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 154
+    },
+    {
+      "audit": {
+        "matches": 133,
+        "eligible": 133,
+        "accepted": true,
+        "reason": "Matching preview, awaiting consent"
+      },
+      "id": 37,
+      "text": "jain food, gluten free",
+      "outcome": "PASS",
+      "answer": "1 × Medu Vada from Sweet Corner 85 · ₹341 · 21 min to City centre, Bengaluru. Place this order? Say “yes” to confirm.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "ms": 120
+    },
+    {
+      "audit": {
+        "matches": 0,
+        "eligible": 260,
+        "accepted": true,
+        "reason": "Verified substitute, first yes only previewed it",
+        "count": 1,
+        "followupTools": [
+          "add_to_cart",
+          "preview_order"
+        ]
+      },
+      "id": 38,
+      "text": "chinese food, I am allergic to soy",
+      "outcome": "PASS",
+      "answer": "No match for Chinese in open menus in Mumbai within ₹1000 and your restrictions. Add 1 × Veg Dum Biryani (Combo) from Tiffin Co 116 for ₹228 (33 min) instead? Say “yes” to review or “no” to decline.",
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "ms": 309
+    },
+    {
+      "audit": {
+        "accepted": true,
+        "reason": "Asked one question without editing the cart"
+      },
+      "id": 39,
+      "text": "make it two",
+      "outcome": "PASS",
+      "answer": "Which dish should I start with?",
+      "tools": [
+        "view_cart"
+      ],
+      "ms": 43
+    },
+    {
+      "audit": {
+        "matches": 0,
+        "eligible": 455,
+        "accepted": true,
+        "reason": "Verified substitute, first yes only previewed it",
+        "count": 1,
+        "followupTools": [
+          "add_to_cart",
+          "preview_order"
+        ]
+      },
+      "id": 40,
+      "text": "egg fried rice please",
+      "outcome": "PASS",
+      "answer": "No match for egg fried rice in open menus in Hyderabad within ₹1000 and your restrictions. Add 1 × Lemon Rice from Tiffin Hub 10 for ₹409 (27 min) instead? Say “yes” to review or “no” to decline.",
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 233
+    }
+  ]
+}

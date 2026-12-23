@@ -266,23 +266,48 @@ export function setup({ api, token, me, refresh, say, el, button, stop }) {
           const out = el("div", "Running…");
           panel.append(out);
           const { summary: s, rows } = await api("lab", {});
-          out.textContent =
-            s.success +
-            "/" +
-            s.total +
-            " passed · " +
-            s.violations +
-            " violations · " +
-            s.averageCalls +
-            " calls · " +
-            s.meanMs +
-            " ms · $0";
+          out.replaceChildren(
+            el(
+              "strong",
+              `Original score ${s.success}/${s.total} · Availability-aware ${s.handled}/${s.total}`,
+            ),
+            el(
+              "p",
+              `${s.violations} first-turn violations · ${s.averageCalls} calls per request · ${s.meanMs} ms · $0`,
+            ),
+            el(
+              "p",
+              `${s.followups - s.followupFailures}/${s.followups} substitute previews verified. The second score credits a correct response when no eligible match exists. It does not count a substitute as the requested dish.`,
+            ),
+          );
           for (const r of rows) {
             const d = el("details", "", "entry");
             d.append(
-              el("summary", r.outcome + " · " + r.id + " · " + r.text),
+              el(
+                "summary",
+                r.id +
+                  " · " +
+                  r.outcome +
+                  " · " +
+                  (r.audit.accepted ? "Handled" : "Check") +
+                  " · " +
+                  r.text,
+              ),
+              el("p", r.audit.reason),
+              el(
+                "small",
+                r.audit.matches === undefined
+                  ? "Clarification"
+                  : r.audit.matches +
+                      " exact matches · " +
+                      r.audit.eligible +
+                      " eligible menu items",
+              ),
               el("p", r.answer),
               el("small", r.ms + " ms · " + r.tools.join(" → ")),
+              ...(r.audit.followupTools
+                ? [el("p", "After yes · " + r.audit.followupTools.join(" → "))]
+                : []),
             );
             out.append(d);
           }

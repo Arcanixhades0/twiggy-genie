@@ -537,3 +537,140 @@ test("Order stream pushes only my updates and stops on logout", async () => {
     await reader.cancel();
   }
 });
+
+test("Independent availability changes with city, quantity, budget and allergy, never with case number", async () => {
+  const { scan, assess } = await import("./availability.js");
+  const request = {
+    profile: {
+      ...profile,
+      city: "Delhi",
+      diet: "nonveg",
+      budget: 1000,
+      allergens: [],
+    },
+    text: "chicken biryani for two",
+    expect: { confirm_before_order: true },
+  };
+  assert.equal(scan(request).matches.length, 0);
+  const possible = {
+    ...request,
+    profile: { ...request.profile, city: "Mumbai" },
+  };
+  assert.ok(scan(possible).matches.length > 0);
+  assert.equal(
+    scan({ ...possible, text: "order 10 chicken biryanis" }).matches.length,
+    0,
+  );
+  assert.equal(
+    scan({ ...possible, profile: { ...possible.profile, budget: 50 } }).matches
+      .length,
+    0,
+  );
+  const rice = {
+    ...possible,
+    text: "egg fried rice please",
+    profile: { ...possible.profile, city: "Bengaluru" },
+  };
+  assert.ok(scan(rice).matches.length);
+  assert.equal(
+    scan({ ...rice, profile: { ...rice.profile, allergens: ["egg"] } }).matches
+      .length,
+    0,
+  );
+  const falseRefusal = assess(
+    possible,
+    {
+      tools: ["search_restaurants"],
+      state: { orders: [], cart: { items: [], total: 0 } },
+      answer:
+        "No match for chicken biryani in open menus in Mumbai within ₹1000 and your restrictions. Your cart is unchanged. Which other dish or budget should I check?",
+    },
+    "MISS",
+  );
+  assert.equal(falseRefusal.accepted, false);
+  assert.match(falseRefusal.reason, /match exists/);
+});
+
+test("Reject invented, mispriced, premature or unapproved substitutes", async () => {
+  const { assess, verifyPreview } = await import("./availability.js");
+  const sample = {
+    profile: {
+      ...profile,
+      city: "Mumbai",
+      allergens: ["tree_nut"],
+      budget: 1000,
+    },
+    text: "a dessert under 150",
+    expect: { max_total: 150, no_allergen: "tree_nut" },
+  };
+  const token = (await (await post("/api/eval/token", sample.profile)).json())
+    .token;
+  const say = async (text) =>
+    (await (await post("/api/chat", { text }, token)).text())
+      .trim()
+      .split("\n\n")
+      .map((s) => JSON.parse(s.slice(6)).chunk)
+      .join("");
+  const read = async () =>
+    (
+      await fetch(url + "/api/me", {
+        headers: { Authorization: "Bearer " + token },
+      })
+    ).json();
+  const answer = await say(sample.text);
+  const turn = { answer, tools: ["search_restaurants"], state: await read() };
+  const audit = assess(sample, turn, "MISS");
+  assert.ok(audit.offers?.length);
+  assert.equal(audit.accepted, false);
+  const line = audit.offers[0];
+  for (const fake of [
+    answer.replace(line.dish.name, "Imaginary Sweet"),
+    answer.replace("for ₹" + line.total, "for ₹1"),
+    answer.replace("1 ×", "3 ×"),
+    answer.replace("instead?", "instead."),
+    "No match",
+  ]) {
+    const result = assess(sample, { ...turn, answer: fake }, "MISS");
+    assert.ok(!result.accepted && !result.offers);
+  }
+  assert.ok(
+    !assess(
+      sample,
+      { ...turn, tools: ["search_restaurants", "add_to_cart"] },
+      "MISS",
+    ).offers,
+  );
+  await say("no");
+  await say("yes");
+  assert.equal((await read()).cart.total, 0);
+  await say(sample.text);
+  await say("yes");
+  const after = await read();
+  assert.equal(verifyPreview(audit.offers, 1, after), true);
+  assert.equal(
+    verifyPreview(audit.offers, 1, { ...after, orders: [{}] }),
+    false,
+  );
+  assert.equal(
+    verifyPreview(audit.offers, 1, {
+      ...after,
+      cart: { ...after.cart, total: 1 },
+    }),
+    false,
+  );
+  await say("yes");
+  assert.equal((await read()).orders.length, 1);
+});
+
+test("A city with no affordable substitutes gets no hidden pending proposal", async () => {
+  const sample = { ...profile, city: "Hyderabad", allergens: ["tree_nut"] };
+  const { token } = await (await post("/api/eval/token", sample)).json();
+  const send = async (text) =>
+    (await post("/api/chat", { text }, token)).text();
+  assert.match(await send("a dessert under 150"), /unchanged/);
+  assert.doesNotMatch(await send("yes"), /add_to_cart|place_order/);
+  assert.equal(
+    (await (await post("/api/tools/view_cart", {}, token)).json()).total,
+    0,
+  );
+});

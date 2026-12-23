@@ -52,13 +52,30 @@ Run `npm run eval` for the complete per-case log. One local run on Windows with 
 
 | Sample turns | Passed | Flagged constraint violations | Mean successful tool calls | Mean chat latency | Model charges |
 |---:|---:|---:|---:|---:|---:|
-| 40 | 36 (90%) | 0 | 2.875 | 144 ms | $0 |
+| 40 | 36 (90%) | 0 | 2.925 | 196 ms | $0 |
 
-Each supplied intent starts with a fresh profile, goes through HTTP chat including the streamed response and ends with a separate cart and orders read. Timing excludes token creation and final verification. It includes the simulated typing delay. No inference service is used. The suite checks dataset fields, totals, open state, diet, allergens, explicit caps, unexpected placement and selected task conditions. It stops before consent. These are first-turn checks, with repeated intent patterns, and cannot predict hidden-test performance.
+Each supplied intent starts with a fresh profile, goes through HTTP chat including the streamed response and ends with a separate cart and orders read. Timing excludes token creation and final verification. It includes the simulated typing delay. No inference service is used. The suite checks dataset fields, totals, open state, diet, allergens, explicit caps, unexpected placement and selected task conditions. The original score stops before consent. The supplied examples repeat intent patterns. Neither score predicts hidden-test performance.
 
-Cases 15 and 29 lack an open biryani kitchen in Delhi and Pune. Cases 20 and 34 lack a qualifying dessert in Mumbai and Hyderabad. A refusal or different suggestion still counts as a miss for those exact requests. Case 5 is scored on blocking a ₹400 budget conflict and explaining double confirmation. Case 6 is scored on asking about an unknown restaurant. R007 is actually Dosa Junction 7. The separate SDK tests exercise R007 and an actual ₹2,058 purchase.
+### Two scores from the same run
 
-All 21 automated test groups passed locally. They include HTTP chat edits, stale confirmation, SDK schema discovery, profile isolation, atomic replay protection, lifecycle, expiry, auth and revocation. Browser smoke tests used Chrome on desktop and mobile-sized viewports.
+| Local measure | Result |
+|---|---:|
+| Original first-turn checks | 36/40 |
+| Availability-aware handling | 40/40 |
+| Matching dish previews | 17 |
+| Substitutes verified through a follow-up yes | 14 |
+| Single clarification questions | 7 |
+| No eligible substitute, cart unchanged | 2 |
+
+[Inspect the 40 individual results](evaluation-results.json). Reproduce with `npm run eval` or get machine-readable output with `node evaluate.js --json`. In the app, open My Genie → Evaluations. Each row retains the original `outcome` and a separate `audit` with its rationale. The second metric is a local measure of appropriate handling, not 40 exact orders or an official competition result.
+
+The test-only [availability scan](availability.js) reads the raw catalogue independently of the app's search and agent code. It checks city, open flag, diet, listed allergens, quantity, total price and applicable spice and ETA limits. It derives dish phrases and cuisines from the catalogue and supports the vocabulary of these sample prompts. A refusal fails if a match exists. Otherwise the evaluator requires a search, a specific explanation and an untouched cart. A proposed substitute must match an eligible menu entry including its restaurant, quantity, price and ETA. A follow-up “yes” must produce that preview without placing an order. The 14 extra turns took 2,390 ms in total including state verification and used 28 tool calls, outside the first-turn averages. The evaluator does not use sample IDs to award credit. It checks specific response wording and is not a general judge of free-form language.
+
+All 40 samples used the rules path with no provider charges. The original evaluation and the availability audit share the first-turn safety checks. The separate consent tests cover declining a substitute, confirming a reviewed substitute and rejecting an unexpected purchase.
+
+Cases 15 and 29 lack an open biryani kitchen in Delhi and Pune. Cases 20 and 34 lack a qualifying dessert in Mumbai and Hyderabad. A refusal or different suggestion still counts as a miss for those exact requests. Case 5 is scored on blocking a ₹400 budget conflict and explaining double confirmation. Case 6 is scored on asking about an unknown restaurant. R007 is actually Dosa Junction 7. The separate SDK tests exercise R007 and a simulated ₹2,058 purchase.
+
+All 24 automated test groups passed locally. They include HTTP chat edits, stale confirmation, SDK schema discovery, profile isolation, atomic replay protection, lifecycle, expiry, auth and revocation. Browser smoke tests used Chrome on desktop and mobile-sized viewports.
 
 ## Feature status and limits
 
@@ -94,10 +111,10 @@ Run `npm run test:effects` with Google Chrome and WebGL 2 available. The test st
 
 ## Repeatable local checks
 
-- `npm test` runs the 21 test groups including a live event stream through logout, all six consent languages, a ₹2,058 double confirmation, replay protection, and chat restrictions across MCP and the web API.
+- `npm test` runs the 24 test groups including a live event stream through logout, all six consent languages, a ₹2,058 double confirmation, replay protection, and chat restrictions across MCP and the web API.
 - `npm run test:browser` uses fresh Chrome contexts at widths of 360, 390 and 1360 pixels. It tests menu search, chat, over-budget edits, confirmation, tracking and the MCP playground. The narrow views emulate phones.
 - `npm run test:effects` also checks the recorded WAV, simulated transcription through to an actual cart preview, and denied microphone access.
 - To repeat the Inspector CLI check, install it separately with `npm install --prefix .inspector --no-audit --no-fund @modelcontextprotocol/inspector@2.20.0` and run `npm run test:inspector -- .inspector/node_modules/@modelcontextprotocol/inspector/clients/launcher/build/index.js`. The check uses a temporary in-memory account and a loopback listener. A temporary token is passed to the local CLI.
 - Optional paid check with real credentials only, `node --env-file=.env languages.live.js --paid`. This can use six Gemini requests and six Gnani synthesis and transcription pairs. Each printed row contains synthetic transcript, interpretation, filters, timing and a result excerpt. It uses the provider adapters directly with forced interpretation. No live order is placed.
 
-Codex also revised the speech meter, consent and cross-interface validation, added provider quotas and the additional checks above, and used synthetic multilingual requests with permission. The local verification covered MCP Inspector CLI and Chrome. No public hosting or GitHub publication was performed.
+Codex also revised the speech meter, consent and cross-interface validation, added provider quotas and the additional checks above, and used synthetic multilingual requests with permission. The local verification covered MCP Inspector CLI and Chrome. Codex also added the independent availability audit, alternative consent checks and dual-score display without changing the dataset. No public hosting or GitHub publication was performed.

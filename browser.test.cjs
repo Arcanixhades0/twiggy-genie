@@ -56,6 +56,19 @@ const assert = require("node:assert/strict");
       await p.click("text=Call tool");
       await p.waitForSelector("#panel pre:not(:empty)");
       assert.match(await p.innerText("#panel pre"), /total|restaurants/);
+      if (width === 390) {
+        await p
+          .getByRole("button", { name: "Evaluations", exact: true })
+          .click();
+        await p.click("text=Run evaluation");
+        await p.waitForSelector("#panel details", { timeout: 65000 });
+        const text = await p.innerText("#panel");
+        assert.match(text, /Original score 36\/40/);
+        assert.match(text, /Availability-aware 40\/40/);
+        assert.equal(await p.locator("#panel details").count(), 40);
+        await fits();
+        console.log("Evaluation dashboard shows both scores and all 40 rows");
+      }
       await p.click("#dismiss");
       assert.deepEqual(errors, []);
       console.log(

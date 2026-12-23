@@ -57,3 +57,7 @@ The browser samples audio about every 32 ms independently of WebGL rendering and
 ## Consent and session lifetime
 
 A new chat instruction invalidates an earlier preview unless it is a recognized affirmative. Alternative suggestions and proposed swaps have their own acceptance step before checkout. A multi-item quantity change stores the requested edit and asks for the dish. The next reply must identify one item, and all limits are checked again. Event streams recheck their session on each two-second tick so logout and expiry close an existing connection.
+
+## Evaluation boundary
+
+The lab launches evaluate.js with a separate in-memory database and no provider keys. The original first-turn outcome remains independent of the additional availability assessment. availability.js reads the raw JSON files and computes distances separately using the spherical law of cosines. It cannot modify the agent or catalogue. Where an alternative exists, the runner submits an isolated consent turn through HTTP and checks the resulting cart and order history. UI rows show both outcomes. The sample vocabulary and strict response wording are deliberate limits of this local test.

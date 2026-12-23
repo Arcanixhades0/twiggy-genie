@@ -43,7 +43,7 @@ The same chat budget was not checked uniformly when another interface edited the
 
 **How do you know the AI worked?**
 
-Separate three measurements. The 40 sample prompts test the rules path and stop before checkout. The 21 core tests include full confirmation and cancellation. The six paid synthetic speech examples test transcription and Gemini interpretation. None of these tests guarantee every real-world conversation will succeed.
+Separate three measurements. The 40 sample prompts test the rules path with 14 additional substitute reviews, stopping before checkout. The 24 core tests include full confirmation and cancellation. The six paid synthetic speech examples test transcription and Gemini interpretation. None of these tests guarantee every real-world conversation will succeed.
 
 **How does the orb react?**
 
@@ -52,3 +52,11 @@ The browser measures the volume of small pieces of audio. It smooths fast change
 ## Final personal rehearsal
 
 Use headphones and a real microphone. Speak a request, interrupt a reply, say “no” at the preview and verify there is no order. Then preview again, confirm and cancel. Practice explaining the functions above without reading these notes. Record your own contributions and the AI assistance honestly.
+
+## Explaining the two scores
+
+Open My Genie → Evaluations → Run evaluation. Expand the Delhi chicken biryani example and a Mumbai chicken biryani example side by side. Delhi has zero qualifying matches. Mumbai has matching dishes, so the same refusal in Mumbai would fail. Show the negative test in tests.js.
+
+“I kept my original score of 36 out of 40. The new measure checks how Genie handles the request given the stock in each city. It independently scans the raw menu and checks any substitute against a real item. When I accept a substitute, it must still show a preview. The result is 40 appropriate responses, including 17 direct previews, 14 verified substitute previews, seven clarification questions and two cases with no eligible alternative. I haven’t tested the hidden prompts.”
+
+Show the ₹150 dessert examples too. Mumbai offers a labelled savoury option. Hyderabad has no eligible item at that price, so Genie asks what to change. It never raises the budget on its own.
