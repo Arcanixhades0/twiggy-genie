@@ -8,7 +8,9 @@
     "test": "node --test tests.js",
     "start": "node --env-file-if-exists=.env server.js",
     "eval": "node evaluate.js",
-    "test:effects": "npm run build && node effects.test.cjs"
+    "test:effects": "npm run build && node effects.test.cjs",
+    "test:browser": "npm run build && node browser.test.cjs",
+    "test:inspector": "node inspector.test.js"
   },
   "keywords": [],
   "author": "",

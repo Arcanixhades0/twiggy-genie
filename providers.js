@@ -31,7 +31,7 @@ export function language(t) {
       ? "ta"
       : /[\u0C80-\u0CFF]/.test(t)
         ? "kn"
-        : /मला|आहे|पाहिजे/.test(t)
+        : /मला|आहे|पाहिजे|सुचवा|चारशे|नको/.test(t)
           ? "mr"
           : /[\u0900-\u097F]|\b(bhai|khana|mujhe|chahiye|bina|teekha|anda[r]|haan)\b/i.test(
                 t,
@@ -44,6 +44,7 @@ async function generate(prompt, format) {
   check(process.env.GEMINI_API_KEY, "Gemini unavailable");
   const generationConfig = {
     temperature: 0,
+    maxOutputTokens: 1024,
     ...(format
       ? { responseMimeType: "application/json", responseJsonSchema: format }
       : {}),
@@ -73,7 +74,7 @@ const plan = z.object({
   english: z.string().max(240),
   mood: z.enum(["comfort", "light", "celebrate", "quick", "none"]),
 });
-export async function prepare(text, settings = {}, force = false) {
+export async function prepare(text, settings = {}, force = false, reserve) {
   const t = text.toLowerCase();
   const lang = language(text);
   const regional = /[\u0900-\u0cff]/.test(text);
@@ -83,6 +84,9 @@ export async function prepare(text, settings = {}, force = false) {
     result.weather = await weather(settings.city).catch(() => null);
   if (
     (process.env.NODE_ENV === "test" && !force) ||
+    /^(हाँ|हां|అవును|ஆம்|ಹೌದು|हो|नहीं|नही|नको|వద్దు|లేదు|இல்லை|ಬೇಡ|ಇಲ್ಲ)[.!?।]*$/.test(
+      t,
+    ) ||
     !process.env.GEMINI_API_KEY ||
     /^(yes|haan|no|confirm|preview|track|undo|redo|clear|cancel|add d|show cart)/.test(
       t,
@@ -99,6 +103,7 @@ export async function prepare(text, settings = {}, force = false) {
   )
     return result;
   try {
+    reserve?.();
     const raw = await generate(
       "Translate the food request to short English preserving all numbers, restrictions and dish names. Pick search_restaurants for a food suggestion or clarify if unclear. Never invent restrictions or dishes. Return JSON with tool, english and mood. User message: " +
         JSON.stringify(text),
@@ -109,7 +114,7 @@ export async function prepare(text, settings = {}, force = false) {
     if (parsed.tool === "clarify" && regional) result.clarify = true;
     if (parsed.tool === "search_restaurants") {
       result.mood = parsed.mood;
-      if (regional || lang === "hi") result.translated = parsed.english;
+      if (regional) result.translated = parsed.english;
       else result.hint = parsed.english;
     }
   } catch {
@@ -117,7 +122,7 @@ export async function prepare(text, settings = {}, force = false) {
   }
   return result;
 }
-export async function translate(answer, lang) {
+export async function translate(answer, lang, reserve) {
   if (
     lang === "en" ||
     process.env.NODE_ENV === "test" ||
@@ -125,6 +130,7 @@ export async function translate(answer, lang) {
   )
     return "";
   try {
+    reserve?.();
     return await generate(
       "Translate this restaurant message into " +
         {
@@ -142,7 +148,7 @@ export async function translate(answer, lang) {
   }
 }
 export const gnani = () => !!process.env.GNANI_API_KEY;
-export async function voice(kind, lang, value) {
+export async function voice(kind, lang, value, reserve) {
   check(gnani(), "Gnani key not configured");
   check(
     ["hi", "en", "te", "ta", "kn", "mr"].includes(lang),
@@ -177,6 +183,7 @@ export async function voice(kind, lang, value) {
       ? "https://api.vachana.ai/stt/v3"
       : process.env.GNANI_TTS_URL ||
         "https://api.vachana.ai/api/v1/tts/inference";
+  reserve?.();
   const res = await fetch(url, {
     method: "POST",
     body,

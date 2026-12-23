@@ -12,7 +12,7 @@
 ## Before publishing
 
 - Explain the code without these notes. Reimplement one guard and add a test of your own. Keep a truthful record of AI assistance. Only attest to statements you can personally support.
-- Make genuine progress commits on separate days. Never fabricate dates. Suggested work for the next days includes paraphrase and negation tests, improved dietary parsing, permanent storage deployment, real-client interoperability and a final incognito rehearsal.
+- Make genuine progress commits on separate days. Never fabricate dates. The next release checks include persistent hosted storage, public MCP interoperability and a final incognito rehearsal.
 - Check dataset redistribution terms before pushing a public copy. Inspect staged files and history for secrets and local databases. Keep the public repo and live service available through 31 January.
 - Test the production URL from a signed-out window and a separate MCP client. Validate /api/eval/token, /mcp, all eight tools, order persistence after a restart, SSE and rate limits. Record real measurements in the README.
 - Verify both links before the irreversible submission. The supplied deadline is 27 December at 11:59 PM IST. Leave time for deployment issues.
@@ -22,3 +22,33 @@
 Twiggy Genie searches 3,000 dishes across six cities and helps users edit, confirm and track simulated orders in chat or over MCP.
 Node, SQLite and eight typed tools enforce profile limits, block unsafe carts and require single-use confirmation IDs.
 Next I’d expand language coverage and migrate order storage to Postgres for multiple service instances.
+
+## Practice answers in plain language
+
+**How does the assistant work?**
+
+The chat understands common commands directly. For some complex wording or regional languages Gemini helps interpret the request. The server checks the menu and the user's saved rules. The same tool handlers serve the browser and MCP clients. Open `server.js` and compare `invoke` with the chat transaction.
+
+**Why is confirmation in code?**
+
+A conversation can be misunderstood. The backend issues a short-lived ID after checking the cart. It belongs to that user and disappears on a cart change or successful purchase. Above ₹2,000, the first yes gives a fresh challenge. The second yes completes it. A client using MCP must get consent from its user. The server can verify the ID and state, but cannot hear what someone told a separate assistant.
+
+**When does Genie ask instead of acting?**
+
+With two dishes in the cart, “make it two” could refer to either. Genie asks which item, remembers the quantity, then checks the total again. Demonstrate with “add D0001”, “add D0005”, “make it two”, “idli”. At a ₹1,000 profile budget the result is ₹915. Repeat with ₹700 and explain the rejection.
+
+**What failed, and what changed?**
+
+The same chat budget was not checked uniformly when another interface edited the cart. The shared transaction now checks price, delivery time, diet and allergens. Show the test named “Chat restrictions follow the same user into MCP and menu edits”. For a dataset failure, show case 15. No open Delhi menu has chicken biryani. Genie offers two chicken rolls and waits for approval. The exact request still counts as a miss.
+
+**How do you know the AI worked?**
+
+Separate three measurements. The 40 sample prompts test the rules path and stop before checkout. The 21 core tests include full confirmation and cancellation. The six paid synthetic speech examples test transcription and Gemini interpretation. None of these tests guarantee every real-world conversation will succeed.
+
+**How does the orb react?**
+
+The browser measures the volume of small pieces of audio. It smooths fast changes and passes the result to the drawing code. The sphere grows and brightens. The test waits for both the measured volume and rendered glow to change, then checks that ending the session releases the microphone.
+
+## Final personal rehearsal
+
+Use headphones and a real microphone. Speak a request, interrupt a reply, say “no” at the preview and verify there is no order. Then preview again, confirm and cancel. Practice explaining the functions above without reading these notes. Record your own contributions and the AI assistance honestly.

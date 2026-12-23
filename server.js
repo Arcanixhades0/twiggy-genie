@@ -15,6 +15,27 @@ const db = new DatabaseSync(process.env.DB_PATH || "twiggy.sqlite");
 db.exec(
   "PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE,hash TEXT,state TEXT NOT NULL); CREATE TABLE IF NOT EXISTS sessions(key TEXT PRIMARY KEY,uid TEXT REFERENCES users(id),expires INTEGER)",
 );
+// Reserve once per outgoing paid request, even if the upstream call times out.
+db.exec(
+  "CREATE TABLE IF NOT EXISTS usage(day TEXT, uid TEXT, calls INTEGER, PRIMARY KEY(day,uid))",
+);
+function paidCall(uid) {
+  return () => {
+    const userLimit = Number(process.env.PAID_DAILY_USER_LIMIT ?? 60);
+    const globalLimit = Number(process.env.PAID_DAILY_TOTAL_LIMIT ?? 300);
+    const day = new Date().toISOString().slice(0, 10);
+    const result = db
+      .prepare(
+        `INSERT INTO usage(day,uid,calls)
+ SELECT ?,?,1 WHERE
+ COALESCE((SELECT SUM(calls) FROM usage WHERE day=?),0) < ?
+ AND COALESCE((SELECT calls FROM usage WHERE day=? AND uid=?),0) < ?
+ ON CONFLICT(day,uid) DO UPDATE SET calls=calls+1`,
+      )
+      .run(day, uid, day, globalLimit, day, uid, userLimit);
+    check(result.changes === 1, "Daily AI request limit reached");
+  };
+}
 export const app = express();
 app.disable("x-powered-by");
 app.use((req, res, next) => {
@@ -107,6 +128,30 @@ function transaction(id, fn) {
     throw e;
   }
 }
+// Validate inside the same transaction on every write path, including MCP.
+function enforceChatLimits(u, name, args, result) {
+  if (name === "add_to_cart" && args.mode === "set" && args.quantity === 0)
+    return;
+  if (!["add_to_cart", "preview_order", "place_order"].includes(name)) return;
+  const c =
+    result.order ??
+    (name === "place_order" ? registry.view_cart.run(u, {}) : result);
+  const f = u.context?.filters ?? {};
+  check(c.total <= (f.max_price ?? Infinity), "Above your chat budget");
+  check(
+    c.eta_minutes <= (f.max_eta_minutes ?? Infinity),
+    "Outside your delivery time limit",
+  );
+  check(
+    c.items.every(
+      (d) =>
+        !d.allergens.some((a) => f.exclude_allergens?.includes(a)) &&
+        (!f.veg || allowed(d, "veg")) &&
+        allowed(d, f.diet ?? "nonveg"),
+    ),
+    "Conflict with your chat restrictions",
+  );
+}
 function invoke(id, name, args) {
   check(Object.hasOwn(registry, name), "Unknown tool");
   const t = registry[name],
@@ -114,6 +159,7 @@ function invoke(id, name, args) {
   return transaction(id, (u) => {
     const before = { ...u.cart };
     const result = t.outputSchema.parse(t.run(u, input));
+    enforceChatLimits(u, name, input, result);
     if (name === "add_to_cart") {
       snapshot(u, before, u.context?.filters);
       u.context = { filters: u.context?.filters };
@@ -175,15 +221,6 @@ app.put("/api/profile", (req, res) =>
   ),
 );
 app.post("/api/tools/:name", (req, res) => {
-  if (req.params.name === "add_to_cart") {
-    const u = read(req.uid),
-      a = registry.add_to_cart.inputSchema.parse(req.body);
-    const c = registry.add_to_cart.run(u, a);
-    check(
-      c.total <= (u.context?.filters?.max_price ?? Infinity),
-      "Above your chat budget",
-    );
-  }
   res.json(invoke(req.uid, req.params.name, req.body));
 });
 const message = (e) =>
@@ -234,7 +271,11 @@ const stream = (res) => {
 app.get("/api/events", (req, res) => {
   const send = stream(res);
   let prev = "";
+  const sessionActive = db.prepare(
+    "SELECT 1 FROM sessions WHERE key=? AND uid=? AND expires>?",
+  );
   function tick() {
+    if (!sessionActive.get(req.key, req.uid, Date.now())) return res.end();
     const orders = read(req.uid)
       .orders.slice(0, 10)
       .map((o) => status(o));
@@ -289,7 +330,9 @@ app.post(
   express.raw({ type: "audio/wav", limit: "2mb" }),
   async (req, res) => {
     check(Buffer.isBuffer(req.body), "Expected audio");
-    res.json({ text: await voice("stt", req.query.lang, req.body) });
+    res.json({
+      text: await voice("stt", req.query.lang, req.body, paidCall(req.uid)),
+    });
   },
 );
 app.post("/api/tts", voiceLimit, async (req, res) =>
@@ -300,6 +343,7 @@ app.post("/api/tts", voiceLimit, async (req, res) =>
         "tts",
         req.body.lang,
         z.string().min(1).max(1500).parse(req.body.text),
+        paidCall(req.uid),
       ),
     ),
 );
@@ -353,20 +397,22 @@ app.post("/api/chat", async (req, res) => {
   const id = req.uid,
     send = stream(res);
   const initial = read(id);
-  const ai = await prepare(text, initial.profile);
+  const ai = await prepare(text, initial.profile, false, paidCall(id));
   if (["hi", "te", "ta", "mr", "kn", "en"].includes(req.body.language))
     ai.lang = req.body.language;
   send({ engine: ai.engine, lang: ai.lang });
   let answer;
   try {
     answer = transaction(id, (u) => {
-      const context = (u.context ??= {});
+      const context = u.context ?? {};
       check(
         initial.preview?.confirmation_id === u.preview?.confirmation_id &&
+          JSON.stringify(initial.context) === JSON.stringify(u.context) &&
           JSON.stringify(initial.cart) === JSON.stringify(u.cart) &&
           JSON.stringify(initial.profile) === JSON.stringify(u.profile),
         "Your cart or profile changed. Please review it.",
       );
+      u.context = context;
       const before = { ...u.cart },
         filters = structuredClone(context.filters);
       let placed = false;
@@ -375,23 +421,7 @@ app.post("/api/chat", async (req, res) => {
         const result = tool.outputSchema.parse(
           tool.run(u, tool.inputSchema.parse(args)),
         );
-        if (
-          name === "preview_order" ||
-          name === "add_to_cart" ||
-          result.order
-        ) {
-          const c = result.order ?? result,
-            f = context.filters ?? {};
-          check(c.total <= (f.max_price ?? Infinity), "Above your chat budget");
-          check(
-            c.items.every(
-              (d) =>
-                !d.allergens.some((x) => f.exclude_allergens?.includes(x)) &&
-                allowed(d, f.diet ?? (f.veg ? "veg" : "nonveg")),
-            ),
-            "Conflict with your chat restrictions",
-          );
-        }
+        enforceChatLimits(u, name, args, result);
         if (result.order) placed = true;
         log(u, name, result.order ?? result);
         send({
@@ -420,6 +450,7 @@ app.post("/api/chat", async (req, res) => {
     answer = "I couldn’t do that. " + message(e);
     transaction(id, (u) => {
       if (u.context?.id === initial.context?.id && u.context) {
+        u.preview = null;
         delete u.context.id;
         delete u.context.pending;
         delete u.context.alternative;
@@ -445,6 +476,7 @@ app.post("/api/chat", async (req, res) => {
   const translated = await translate(
     answer.replaceAll(initial.profile.address, "your address"),
     ai.lang,
+    paidCall(id),
   );
   if (translated) send({ translated });
   res.end();

@@ -308,3 +308,232 @@ test("voice and model provider fallbacks without real credentials", async () => 
       else delete process.env[k];
   }
 });
+
+test("Chat restrictions follow the same user into MCP and menu edits", async () => {
+  const { token, client, call } = await connect({
+    ...profile,
+    allergens: [],
+    diet: "nonveg",
+  });
+  try {
+    await post(
+      "/api/chat",
+      { text: "add D0001 under ₹400, vegetarian, no peanuts" },
+      token,
+    ).then((r) => r.text());
+    assert.equal((await call("view_cart")).total, 343);
+    await call("add_to_cart", { dish_id: "D0001" }, true);
+    assert.equal(
+      (await post("/api/tools/add_to_cart", { dish_id: "D0001" }, token))
+        .status,
+      400,
+    );
+    await post("/api/chat", { text: "clear cart" }, token).then((r) =>
+      r.text(),
+    );
+    await post("/api/chat", { text: "vegetarian, no groundnuts" }, token).then(
+      (r) => r.text(),
+    );
+    for (const dish_id of ["D0002", "D0010"])
+      await call("add_to_cart", { dish_id }, true);
+    assert.equal((await call("view_cart")).total, 0);
+    await call("add_to_cart", item);
+    const preview = await call("preview_order");
+    await post("/api/chat", { text: "no thanks" }, token).then((r) => r.text());
+    await call(
+      "place_order",
+      { confirmation_id: preview.confirmation_id },
+      true,
+    );
+  } finally {
+    await client.close();
+  }
+});
+
+test("Paraphrases, cautious edits, price and time limits", async () => {
+  const { chat, me } = await guestSession();
+  assert.match(await chat("Do not order dosa"), /held/);
+  assert.match(await chat("I don’t want dosa"), /held/);
+  assert.equal((await me()).cart.total, 0);
+  assert.match(
+    await chat("add D0001 within 60 minutes for at most Rs. 700"),
+    /343/,
+  );
+  assert.match(await chat("one more"), /686/);
+  assert.match(await chat("change it to three under 700"), /exceed/);
+  assert.match(await chat("yes"), /review/);
+  await chat("make it one");
+  await chat("add D0005");
+  assert.match(await chat("make it two"), /Which item/);
+  assert.equal((await me()).cart.total, 629);
+  assert.match(await chat("idli"), /exceed.*700/);
+  assert.equal((await me()).cart.total, 629);
+  assert.match(await chat("make it two under 950"), /Which item/);
+  assert.match(await chat("idli"), /915/);
+  assert.match(await chat("clear cart"), /cleared/);
+  await chat("something not spicy under 400");
+  const state = await me();
+  assert.ok(
+    state.cart.items.length &&
+      state.cart.items.every((d) => d.spice_level <= 2),
+  );
+});
+
+test("Recommends a cheaper milder alternative to a previous meal without placing", async () => {
+  const { chat, me } = await guestSession();
+  await chat("add D0001");
+  await chat("yes");
+  assert.match(
+    await chat("something similar to my last order but cheaper and less spicy"),
+    /Best match/,
+  );
+  await chat("second");
+  const state = await me();
+  assert.equal(state.orders.length, 1);
+  assert.ok(state.cart.total < 343 && state.cart.items[0].spice_level < 4);
+});
+
+test("Consent in six languages, a refusal and an unsupported restriction", async () => {
+  const { chat, me } = await guestSession();
+  for (const refusal of ["नहीं", "వద్దు", "இல்லை", "ಬೇಡ", "नको", "no thanks"]) {
+    await chat("add D0001");
+    assert.match(await chat(refusal), /held/);
+    assert.match(await chat("yes"), /review/);
+    await chat("clear cart");
+  }
+  assert.equal((await me()).orders.length, 0);
+  for (const yes of ["हाँ", "అవును", "ஆம்", "ಹೌದು", "हो", "yes"]) {
+    await chat("add D0001");
+    assert.match(await chat(yes), /Placed/);
+  }
+  await chat("add D0001");
+  assert.match(await chat("nothing oily please"), /verify/);
+  assert.match(await chat("yes"), /review/);
+  assert.equal((await me()).orders.length, 6);
+});
+
+test("Paid calls respect account and global UTC quotas without real network calls", async () => {
+  const first = await guestSession(),
+    second = await guestSession();
+  const saved = { ...process.env },
+    real = globalThis.fetch;
+  let calls = 0;
+  try {
+    process.env.GNANI_API_KEY = "mock";
+    process.env.PAID_DAILY_USER_LIMIT = "1";
+    process.env.PAID_DAILY_TOTAL_LIMIT = "2";
+    globalThis.fetch = (url, opts) => {
+      if (String(url).startsWith("http://127.0.0.1:")) return real(url, opts);
+      calls++;
+      return Promise.resolve(
+        new Response("RIFF", { headers: { "content-type": "audio/wav" } }),
+      );
+    };
+    const tts = async (user) =>
+      (await post("/api/tts", { text: "Hello", lang: "en" }, user.token))
+        .status;
+    assert.equal(await tts(first), 200);
+    assert.equal(await tts(first), 400);
+    assert.equal(await tts(second), 200);
+    assert.equal(await tts(await guestSession()), 400);
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = real;
+    for (const k of [
+      "GNANI_API_KEY",
+      "PAID_DAILY_USER_LIMIT",
+      "PAID_DAILY_TOTAL_LIMIT",
+    ])
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+  }
+});
+test("Full high-value conversation requires a second yes and places once", async () => {
+  const { chat, me } = await guestSession(3000);
+  await chat("add D0001");
+  assert.match(await chat("make it 6"), /2,000/);
+  assert.match(await chat("yes"), /again/);
+  assert.equal((await me()).orders.length, 0);
+  assert.match(await chat("yes"), /Placed/);
+  assert.match(await chat("yes"), /review/);
+  const state = await me();
+  assert.equal(state.orders.length, 1);
+  assert.equal(state.orders[0].total, 2058);
+  assert.match(await chat("cancel order"), /CANCELLED/);
+});
+test("Recorded multilingual model plans stay suggestions until a choice", async () => {
+  const { reply } = await import("./genie.js");
+  const { language } = await import("./providers.js");
+  for (const [lang, text, choice] of [
+    ["hi", "₹400 के अंदर शाकाहारी डोसा सुझाइए", "दूसरा"],
+    ["te", "400 రూపాయల లోపు వెజ్ దోసె సూచించండి", "రెండోది"],
+    ["ta", "400 ரூபாய்க்குள் சைவ தோசை பரிந்துரைக்கவும்", "இரண்டாவது"],
+    ["kn", "400 ರೂಪಾಯಿಗಳ ಒಳಗೆ ಸಸ್ಯಾಹಾರಿ ದೋಸೆ ಸೂಚಿಸಿ", "ಎರಡನೆಯದು"],
+    ["mr", "₹400 आत शाकाहारी डोसा सुचवा", "दुसरा"],
+  ]) {
+    assert.equal(language(text), lang);
+    const user = {
+        profile: { ...profile, address: "Centre", diet: "nonveg" },
+        cart: {},
+        orders: [],
+      },
+      ctx = {};
+    const call = (name, args = {}) =>
+      registry[name].run(user, registry[name].inputSchema.parse(args));
+    assert.match(
+      reply(text, user, ctx, call, {
+        translated: "Suggest vegetarian dosa under 400 rupees",
+      }),
+      /Best match/,
+    );
+    assert.equal(call("view_cart").total, 0);
+    assert.match(reply(choice, user, ctx, call, { clarify: true }), /confirm/);
+    const cart = call("view_cart");
+    assert.ok(
+      cart.total > 0 && cart.total <= 400 && cart.items[0].veg_type === "veg",
+    );
+    assert.equal(user.orders.length, 0);
+  }
+});
+test("Order stream pushes only my updates and stops on logout", async () => {
+  const { token } = await guestSession();
+  const other = await guestSession();
+  const stream = await fetch(url + "/api/events", {
+    headers: { Authorization: "Bearer " + token },
+    signal: AbortSignal.timeout(15000),
+  });
+  const reader = stream.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  async function next() {
+    for (;;) {
+      while (!buffer.includes("\n\n")) {
+        const { value, done } = await reader.read();
+        if (done) return null;
+        buffer += value;
+      }
+      const cut = buffer.indexOf("\n\n"),
+        event = buffer.slice(0, cut);
+      buffer = buffer.slice(cut + 2);
+      if (event.startsWith("data: ")) return JSON.parse(event.slice(6)).orders;
+    }
+  }
+  try {
+    assert.deepEqual(await next(), []);
+    for (const user of [other.token, token]) {
+      await post("/api/tools/add_to_cart", item, user);
+      const { confirmation_id } = await (
+        await post("/api/tools/preview_order", {}, user)
+      ).json();
+      await post("/api/tools/place_order", { confirmation_id }, user);
+    }
+    const orders = await next();
+    assert.equal(orders.length, 1);
+    assert.equal(orders[0].status, "PLACED");
+    await post("/api/tools/cancel_order", {}, token);
+    assert.equal((await next())[0].status, "CANCELLED");
+    await post("/api/logout", {}, token);
+    assert.equal(await next(), null);
+  } finally {
+    await reader.cancel();
+  }
+});

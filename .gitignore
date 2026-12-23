@@ -7,3 +7,4 @@ public/assets/
 *.log
 .vercel/
 coverage/
+.inspector/

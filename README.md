@@ -31,7 +31,7 @@ $headers = @{ Authorization = "Bearer $($session.token)" }
 Invoke-RestMethod -Uri "$base/api/tools/view_cart" -Headers $headers -Method Post -ContentType 'application/json' -Body '{}'
 ```
 
-Use Streamable HTTP at `/mcp` with the Authorization header from above. For the browser's own session choose Connect MCP → Copy token. Keep this token private. In MCP Inspector choose Streamable HTTP, enter the full URL and use Bearer authentication. If the client sends a browser Origin, configure INSPECTOR_ORIGIN to that exact trusted origin. The automated integration tests exercise the official SDK client over a loopback socket. Desktop assistants and Inspector have not been manually verified.
+Use Streamable HTTP at `/mcp` with the Authorization header from above. For the browser's own session choose Connect MCP → Copy token. Keep this token private. In MCP Inspector choose Streamable HTTP, enter the full URL and use Bearer authentication. If the client sends a browser Origin, configure INSPECTOR_ORIGIN to that exact trusted origin. The automated integration tests exercise the official SDK client over a loopback socket. MCP Inspector CLI 2.20.0 also connected over local Streamable HTTP, discovered the tools and completed a simulated checkout, tracking and cancellation. The Inspector GUI and desktop assistants have not been tested.
 
 | Tool | Example arguments | Result |
 |---|---|---|
@@ -52,13 +52,13 @@ Run `npm run eval` for the complete per-case log. One local run on Windows with 
 
 | Sample turns | Passed | Flagged constraint violations | Mean successful tool calls | Mean chat latency | Model charges |
 |---:|---:|---:|---:|---:|---:|
-| 40 | 36 (90%) | 0 | 2.925 | 142 ms | $0 |
+| 40 | 36 (90%) | 0 | 2.875 | 144 ms | $0 |
 
 Each supplied intent starts with a fresh profile, goes through HTTP chat including the streamed response and ends with a separate cart and orders read. Timing excludes token creation and final verification. It includes the simulated typing delay. No inference service is used. The suite checks dataset fields, totals, open state, diet, allergens, explicit caps, unexpected placement and selected task conditions. It stops before consent. These are first-turn checks, with repeated intent patterns, and cannot predict hidden-test performance.
 
 Cases 15 and 29 lack an open biryani kitchen in Delhi and Pune. Cases 20 and 34 lack a qualifying dessert in Mumbai and Hyderabad. A refusal or different suggestion still counts as a miss for those exact requests. Case 5 is scored on blocking a ₹400 budget conflict and explaining double confirmation. Case 6 is scored on asking about an unknown restaurant. R007 is actually Dosa Junction 7. The separate SDK tests exercise R007 and an actual ₹2,058 purchase.
 
-All 13 automated test groups passed locally. They include HTTP chat edits, stale confirmation, SDK schema discovery, profile isolation, atomic replay protection, lifecycle, expiry, auth and revocation. Browser smoke tests used Chrome on desktop and mobile-sized viewports.
+All 21 automated test groups passed locally. They include HTTP chat edits, stale confirmation, SDK schema discovery, profile isolation, atomic replay protection, lifecycle, expiry, auth and revocation. Browser smoke tests used Chrome on desktop and mobile-sized viewports.
 
 ## Feature status and limits
 
@@ -67,11 +67,13 @@ All 13 automated test groups passed locally. They include HTTP chat edits, stale
 - Try “double everything”, “remove the cheapest item”, “budget rescue”, “reduce the total by ₹100”, “undo” and “redo”. Substitution proposals require a separate yes to edit, followed by another yes to place the order. Budget rescue uses a greedy same-kitchen search and can miss a feasible combination. “Filter report”, “check D0010” and “which dishes contain dairy at R001?” explain dataset tags.
 - Memory shows taste trends for delivered meals and simulated spending this month. “I dislike paneer” asks before saving. Forgetting taste history leaves financial history intact. Places supports GPS, saved home and office addresses, and IST reminders while the tab is open. Switching a location clears the cart. History shows recent tool actions. Evaluations runs the isolated sample suite or a custom request. MCP opens a sandbox user on the actual /mcp endpoint.
 - Gemini interprets selected complex prompts and translates responses. Simple actions, tool execution, pricing and consent remain deterministic. Regional input may be converted to an English search and a numbered choice. The parser can misunderstand negation, compound edits or unusual phrasing. Verify the preview before confirming. Tests measure the rules path separately from provider calls.
-- Local only. No uptime guarantee or public deployment. Before sharing a live app, protect paid routes with per-account quotas and spending limits, verify all target languages, and recheck HTTPS, microphone, GPS, authentication and persistent storage. See ARCHITECTURE.md.
+- Local only. No uptime guarantee or public deployment. Daily request quotas are enabled. Before sharing a live app, set provider billing limits, verify real devices, and recheck HTTPS, microphone, GPS, authentication and persistent storage. See ARCHITECTURE.md.
 
 ## Voice and model setup
 
-Copy .env.example to .env only if there is no local file. Set GEMINI_API_KEY and GNANI_API_KEY there, then restart npm start. Keep credentials on the server. Never commit the file. Without these keys the rules path and browser speech fallback remain available. The local provider smoke test used Gemini 3.5 Flash Lite and Gnani speech synthesis followed by transcription of a short English phrase. It did not test a physical microphone, every accent, interruption or every language.
+Copy .env.example to .env only if there is no local file. Set GEMINI_API_KEY and GNANI_API_KEY there, then restart npm start. Keep credentials on the server. Never commit the file. Without these keys the rules path and browser speech fallback remain available. The local provider test used Gnani to synthesize and transcribe one vegetarian dosa request under ₹400 in each of six languages. Gemini interpreted the transcripts. All six runs preserved the vegetarian filter and ₹400 cap and suggested a matching dosa. Average speech round trip took 915 ms and average model response took 998 ms. Gemini reported 594 tokens total. Exact billing was unavailable. These samples do not establish accuracy across accents or an actual microphone.
+
+The local server reserves a combined maximum of 60 paid requests per user and 300 across the app per UTC day by default. Set PAID_DAILY_USER_LIMIT and PAID_DAILY_TOTAL_LIMIT to customize these. Failures count toward the quota. The optional standalone provider check below calls the providers directly, outside server quotas.
 
 Choose English, Hindi, Telugu, Kannada, Marathi or Tamil in the chat header. Auto detects text language and starts speech input with an English hint. Click the microphone once to start continuous voice mode and again to stop. Use headphones. Speaking above the microphone threshold interrupts playback. A transcribed affirmative can confirm a pending simulated order. Sound toggles read-aloud. Use sample data. Complex requests and translations may be sent to Google. Speech recordings and spoken replies can be sent to Gnani or handled by a browser speech service. Provider use can consume credits.
 
@@ -89,3 +91,13 @@ Codex added the personal features, recommendation and cart logic, optional Gemin
 ### Checking the animations
 
 Run `npm run test:effects` with Google Chrome and WebGL 2 available. The test starts a temporary local server, checks the Heatwave canvas and text-only header, then feeds three synthetic audio levels to the voice screen. It checks that the crystal radius and glow increase and the mic track stops on exit. Try your own microphone by opening voice mode and allowing microphone access. Reduced motion or missing WebGL can switch the interface to simpler visuals.
+
+## Repeatable local checks
+
+- `npm test` runs the 21 test groups including a live event stream through logout, all six consent languages, a ₹2,058 double confirmation, replay protection, and chat restrictions across MCP and the web API.
+- `npm run test:browser` uses fresh Chrome contexts at widths of 360, 390 and 1360 pixels. It tests menu search, chat, over-budget edits, confirmation, tracking and the MCP playground. The narrow views emulate phones.
+- `npm run test:effects` also checks the recorded WAV, simulated transcription through to an actual cart preview, and denied microphone access.
+- To repeat the Inspector CLI check, install it separately with `npm install --prefix .inspector --no-audit --no-fund @modelcontextprotocol/inspector@2.20.0` and run `npm run test:inspector -- .inspector/node_modules/@modelcontextprotocol/inspector/clients/launcher/build/index.js`. The check uses a temporary in-memory account and a loopback listener. A temporary token is passed to the local CLI.
+- Optional paid check with real credentials only, `node --env-file=.env languages.live.js --paid`. This can use six Gemini requests and six Gnani synthesis and transcription pairs. Each printed row contains synthetic transcript, interpretation, filters, timing and a result excerpt. It uses the provider adapters directly with forced interpretation. No live order is placed.
+
+Codex also revised the speech meter, consent and cross-interface validation, added provider quotas and the additional checks above, and used synthetic multilingual requests with permission. The local verification covered MCP Inspector CLI and Chrome. No public hosting or GitHub publication was performed.

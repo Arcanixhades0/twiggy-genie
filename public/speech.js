@@ -8,7 +8,7 @@ export function speech({ say, token, enabled, notice, busy }) {
     audio,
     stream,
     ctx,
-    frame,
+    meter,
     recognizer,
     version = 0,
     processing = false;
@@ -71,7 +71,8 @@ export function speech({ say, token, enabled, notice, busy }) {
     document.getElementById("soundLabel").textContent = "Sound off";
     sound.setAttribute("aria-pressed", "false");
     silence();
-    cancelAnimationFrame(frame);
+    clearInterval(meter);
+    processing = false;
     stream?.getTracks().forEach((t) => t.stop());
     ctx?.close();
     ctx = null;
@@ -178,12 +179,13 @@ export function speech({ say, token, enabled, notice, busy }) {
       r.continuous = true;
       r.onspeechstart = silence;
       r.onstart = () => phase("Listening");
-      r.onresult = (e) => accept(e.results[e.resultIndex][0].transcript);
+      r.onresult = (e) =>
+        id === session && accept(e.results[e.resultIndex][0].transcript);
       r.onend = () => {
-        if (active) stop();
+        if (active && id === session) stop();
       };
       r.start();
-      frame = requestAnimationFrame(tick);
+      meter = setInterval(tick, 32);
       return;
     }
     phase("Listening");
@@ -201,6 +203,7 @@ export function speech({ say, token, enabled, notice, busy }) {
         const decoded = await ctx.decodeAudioData(
           await new Blob(chunks).arrayBuffer(),
         );
+        if (!active || id !== session) return;
         const res = await fetch("/api/stt?lang=" + selected(), {
           method: "POST",
           headers: auth("audio/wav"),
@@ -208,20 +211,24 @@ export function speech({ say, token, enabled, notice, busy }) {
         });
         if (!res.ok) throw Error();
         const { text } = await res.json();
-        if (id === session) accept(text);
+        if (id === session) {
+          if (text.trim()) await accept(text);
+          else phase("Listening");
+        }
       } catch {
         if (active && id === session) {
           phase("Listening");
           notice("Speech unclear or recognition failed. Please repeat.");
         }
       } finally {
-        processing = false;
+        if (id === session) processing = false;
       }
     };
-    function tick(now) {
+    // Sample audio independently of expensive WebGL frames.
+    function tick() {
+      const now = performance.now();
       if (!active || id !== session) return;
-      frame = requestAnimationFrame(tick);
-      if (processing || busy()) {
+      if ((processing || busy()) && !output) {
         level(0);
         return;
       }
@@ -237,7 +244,7 @@ export function speech({ say, token, enabled, notice, busy }) {
           ),
         );
       } else level(rms);
-      if (nativeRecognition) return;
+      if (nativeRecognition || processing || busy()) return;
       if (rms > 0.035) {
         last = now;
         if (!recording) {
@@ -254,7 +261,7 @@ export function speech({ say, token, enabled, notice, busy }) {
         recorder.stop();
       }
     }
-    frame = requestAnimationFrame(tick);
+    meter = setInterval(tick, 32);
   }
   mic.onclick = async () => {
     if (active) return stop();
