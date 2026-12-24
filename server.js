@@ -42,6 +42,7 @@ function paidCall(uid) {
   };
 }
 export const app = express();
+export default app;
 app.disable("x-powered-by");
 app.use((req, res, next) => {
   res
