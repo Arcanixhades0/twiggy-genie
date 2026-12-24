@@ -11,7 +11,12 @@ import { reply } from "./genie.js";
 import { log, history, resetCartState } from "./personal.js";
 import { prepare, translate, voice, gnani, weather } from "./providers.js";
 import { allowed } from "./commerce.js";
-const db = new DatabaseSync(process.env.DB_PATH || "twiggy.sqlite");
+// Vercel's deployed bundle is read-only. Keep the small session database in
+// the writable temporary directory there, while retaining the project-local
+// path for local development and tests. The commerce catalogue is loaded from
+// the checked-in dataset on every function instance.
+const defaultDbPath = process.env.VERCEL ? "/tmp/twiggy.sqlite" : "twiggy.sqlite";
+const db = new DatabaseSync(process.env.DB_PATH || defaultDbPath);
 db.exec(
   "PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE,hash TEXT,state TEXT NOT NULL); CREATE TABLE IF NOT EXISTS sessions(key TEXT PRIMARY KEY,uid TEXT REFERENCES users(id),expires INTEGER)",
 );
