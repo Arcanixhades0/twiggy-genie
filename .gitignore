@@ -8,3 +8,5 @@ public/assets/
 .vercel/
 coverage/
 .inspector/
+
+.vercel
