@@ -413,10 +413,13 @@ app.post(
         {
           timeout: 60000,
           windowsHide: true,
-          env: { ...process.env, GEMINI_API_KEY: "", GNANI_API_KEY: "" },
+          env: { NODE_ENV: "test", PATH: process.env.PATH, SystemRoot: process.env.SystemRoot },
         },
       );
       res.json(JSON.parse(stdout));
+    } catch (error) {
+      console.warn("Evaluation failed", error.code, error.stderr?.match(/(?:Error|Exception): [^\n]+/)?.[0]?.slice(0,160));
+      throw new Error("Evaluation unavailable. Please try again.");
     } finally {
       evaluating = false;
     }
