@@ -10,7 +10,7 @@ flowchart TD
   API --> Registry
   Registry --> Policy[Catalogue filters and cart validation]
   Policy --> Dataset[In-memory JSON catalogue]
-  Registry --> DB[(SQLite)]
+  Registry --> DB[(Local SQLite or private Vercel Blob)]
   DB --> SSE[Order status projection]
   SSE -->|GET /api/events| Browser
 ```
@@ -28,7 +28,13 @@ A bearer session resolves to a user ID before any protected route. The tool sche
 - Each synchronous tool runs inside BEGIN IMMEDIATE with rollback on failure. Preview is a random ID on one user aggregate, valid for five minutes. Cart edits, profile edits or another preview invalidate it. Placement validates again and atomically consumes the ID. Above ₹2,000 the first placement rotates the ID without placing. A second request with the new ID is required. A remote client must actually ask the human. A bearer alone cannot prove human intent.
 - The simulator projects status from wall time since creation in 30-second steps. It survives restarts without timers per order. Cancellation is durable. The simulator runs faster than displayed delivery estimates. An SSE connection checks recent orders every two seconds.
 
-## Deployment plan
+## Production on Vercel
+
+The SQL tables and transactions above describe local development. On Vercel, cloud.js keeps a private JSON object per user. Session keys and account lookup keys use SHA-256 digests. Sessions expire after 24 hours. Guest data and session objects have a two-day storage lifetime. Registered profiles persist. Order streams poll every eight seconds in production.
+
+Reads bypass the CDN. Each write checks the version of the whole user record with an ETag so two callers cannot consume one preview. A retry checks the original state again before writing. A conflict requires another review. Each record is independent, so signup can leave an orphaned profile if account creation fails. The daily usage counters share one conditional write per reservation. This design suits a demo with modest traffic. A relational database would simplify transactions across records.
+
+## Alternative Docker deployment
 
 Use one long-running Node instance behind HTTPS with a persistent writable volume. The Dockerfile sets HOST to 0.0.0.0 and DB_PATH to /data/twiggy.sqlite. Mount /data with write access for the node user. For local development npm start binds to loopback. Environment overrides are shown in .env.example. Supply them via the shell or node --env-file=.env server.js. Docker deployment has not been tested.
 

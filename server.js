@@ -11,17 +11,16 @@ import { reply } from "./genie.js";
 import { log, history, resetCartState } from "./personal.js";
 import { prepare, translate, voice, gnani, weather } from "./providers.js";
 import { allowed } from "./commerce.js";
-// Vercel's deployed bundle is read-only. Keep the small session database in
-// the writable temporary directory there, while retaining the project-local
-// path for local development and tests. The commerce catalogue is loaded from
-// the checked-in dataset on every function instance.
-const defaultDbPath = process.env.VERCEL ? "/tmp/twiggy.sqlite" : "twiggy.sqlite";
-const db = new DatabaseSync(process.env.DB_PATH || defaultDbPath);
-db.exec(
+import * as cloud from "./cloud.js";
+const hosted = process.env.VERCEL === "1" && process.env.NODE_ENV !== "test";
+const db = hosted
+  ? null
+  : new DatabaseSync(process.env.DB_PATH || "twiggy.sqlite");
+db?.exec(
   "PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE,hash TEXT,state TEXT NOT NULL); CREATE TABLE IF NOT EXISTS sessions(key TEXT PRIMARY KEY,uid TEXT REFERENCES users(id),expires INTEGER)",
 );
 // Reserve once per outgoing paid request, even if the upstream call times out.
-db.exec(
+db?.exec(
   "CREATE TABLE IF NOT EXISTS usage(day TEXT, uid TEXT, calls INTEGER, PRIMARY KEY(day,uid))",
 );
 function paidCall(uid) {
@@ -29,6 +28,7 @@ function paidCall(uid) {
     const userLimit = Number(process.env.PAID_DAILY_USER_LIMIT ?? 60);
     const globalLimit = Number(process.env.PAID_DAILY_TOTAL_LIMIT ?? 300);
     const day = new Date().toISOString().slice(0, 10);
+    if (hosted) return cloud.reserve(day, uid, userLimit, globalLimit);
     const result = db
       .prepare(
         `INSERT INTO usage(day,uid,calls)
@@ -43,6 +43,7 @@ function paidCall(uid) {
 }
 export const app = express();
 export default app;
+if (hosted) app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use((req, res, next) => {
   res
@@ -64,6 +65,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.static("public"), express.json({ limit: "16kb" }));
+if (hosted) app.get("/", (_, res) => res.redirect("/index.html"));
 const digest = (t) => createHash("sha256").update(t).digest("hex");
 const password = async (p, id) => await promisify(scrypt)(p, id, 64);
 const account = z.object({
@@ -77,11 +79,11 @@ app.post(
     const guest = req.path.endsWith("token"),
       login = req.path.endsWith("login");
     const a = guest ? {} : account.parse(req.body);
-    let id = randomUUID();
+    let id = (guest ? "guest-" : "") + randomUUID();
     if (login) {
-      const row = db
-        .prepare("select id,hash from users where email=?")
-        .get(a.email);
+      const row = hosted
+        ? await cloud.findAccount(digest(a.email))
+        : db.prepare("select id,hash from users where email=?").get(a.email);
       const hash = await password(a.password, row?.id ?? id);
       check(
         row && timingSafeEqual(hash, Buffer.from(row.hash, "hex")),
@@ -97,28 +99,35 @@ app.post(
       const hash = guest
         ? null
         : (await password(a.password, id)).toString("hex");
-      check(
-        db
-          .prepare("insert or ignore into users values(?,?,?,?)")
-          .run(id, a.email ?? null, hash, JSON.stringify(state)).changes,
-        "Account already exists",
-      );
+      if (hosted)
+        await cloud.create(id, guest ? null : digest(a.email), hash, state);
+      else
+        check(
+          db
+            .prepare("insert or ignore into users values(?,?,?,?)")
+            .run(id, a.email ?? null, hash, JSON.stringify(state)).changes,
+          "Account already exists",
+        );
     }
     const token = randomUUID() + randomUUID();
-    db.prepare("insert into sessions values(?,?,?)").run(
-      digest(token),
-      id,
-      Date.now() + 86400000,
-    );
+    if (hosted) await cloud.issue(digest(token), id, Date.now() + 86400000);
+    else
+      db.prepare("insert into sessions values(?,?,?)").run(
+        digest(token),
+        id,
+        Date.now() + 86400000,
+      );
     res.json({ token });
   },
 );
 function read(id) {
+  if (hosted) return cloud.read(id);
   return JSON.parse(
     db.prepare("select state from users where id=?").get(id).state,
   );
 }
 function transaction(id, fn) {
+  if (hosted) return cloud.transaction(id, fn);
   db.exec("BEGIN IMMEDIATE");
   try {
     const u = read(id),
@@ -171,35 +180,38 @@ function invoke(id, name, args) {
       u.context = { filters: u.context?.filters };
     }
     if (result.order) resetCartState(u);
-    if (!["view_cart", "search_restaurants", "get_menu"].includes(name))
+    if (!["view_cart", "search_restaurants", "get_menu", "track_order"].includes(name))
       log(u, name, result.order ?? result);
     return result;
   });
 }
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   const token = req.headers.authorization?.match(/^Bearer (.+)$/i)?.[1];
   req.key = digest(token || "");
-  req.uid = db
-    .prepare("select uid from sessions where key=? and expires>?")
-    .get(req.key, Date.now())?.uid;
+  req.uid = hosted
+    ? token && (await cloud.session(req.key))
+    : db
+        .prepare("select uid from sessions where key=? and expires>?")
+        .get(req.key, Date.now())?.uid;
   if (!req.uid) return res.set("WWW-Authenticate", "Bearer").sendStatus(401);
   next();
 });
-app.post("/api/logout", (req, res) => {
-  db.prepare("delete from sessions where key=?").run(req.key);
+app.post("/api/logout", async (req, res) => {
+  if (hosted) await cloud.revoke(req.key);
+  else db.prepare("delete from sessions where key=?").run(req.key);
   res.json({ ok: true });
 });
-app.post("/api/reset", (req, res) =>
+app.post("/api/reset", async (req, res) =>
   res.json(
-    transaction(req.uid, (u) => {
+    await transaction(req.uid, (u) => {
       u.context = {};
       u.preview = null;
       return { ok: true };
     }),
   ),
 );
-app.get("/api/me", (req, res) => {
-  let u = read(req.uid);
+app.get("/api/me", async (req, res) => {
+  let u = await read(req.uid);
   res.json({
     profile: u.profile,
     settings: u.settings ?? {},
@@ -211,13 +223,13 @@ app.get("/api/me", (req, res) => {
       u.context?.id && u.context.id === u.preview?.confirmation_id
         ? u.preview.expires_at
         : null,
-    cart: invoke(req.uid, "view_cart", {}),
+    cart: registry.view_cart.run(u, {}),
     orders: u.orders.slice(0, 10).map((o) => status(o)),
   });
 });
-app.put("/api/profile", (req, res) =>
+app.put("/api/profile", async (req, res) =>
   res.json(
-    transaction(req.uid, (u) => {
+    await transaction(req.uid, (u) => {
       u.cart = {};
       u.preview = null;
       u.context = null;
@@ -226,8 +238,8 @@ app.put("/api/profile", (req, res) =>
     }),
   ),
 );
-app.post("/api/tools/:name", (req, res) => {
-  res.json(invoke(req.uid, req.params.name, req.body));
+app.post("/api/tools/:name", async (req, res) => {
+  res.json(await invoke(req.uid, req.params.name, req.body));
 });
 const message = (e) =>
   e instanceof z.ZodError
@@ -244,9 +256,9 @@ app.post("/mcp", async (req, res) => {
     server.registerTool(
       name,
       { description, inputSchema, outputSchema },
-      (args) => {
+      async (args) => {
         try {
-          const out = invoke(req.uid, name, args);
+          const out = await invoke(req.uid, name, args);
           return {
             structuredContent: out,
             content: [{ type: "text", text: JSON.stringify(out) }],
@@ -277,13 +289,16 @@ const stream = (res) => {
 app.get("/api/events", (req, res) => {
   const send = stream(res);
   let prev = "";
-  const sessionActive = db.prepare(
+  const sessionActive = db?.prepare(
     "SELECT 1 FROM sessions WHERE key=? AND uid=? AND expires>?",
   );
-  function tick() {
-    if (!sessionActive.get(req.key, req.uid, Date.now())) return res.end();
-    const orders = read(req.uid)
-      .orders.slice(0, 10)
+  async function tick() {
+    const active = hosted
+      ? (await cloud.session(req.key)) === req.uid
+      : sessionActive.get(req.key, req.uid, Date.now());
+    if (!active || res.destroyed) return res.end();
+    const orders = (await read(req.uid)).orders
+      .slice(0, 10)
       .map((o) => status(o));
     const key = JSON.stringify(orders.map((o) => [o.order_id, o.status]));
     if (key !== prev) {
@@ -291,9 +306,18 @@ app.get("/api/events", (req, res) => {
       prev = key;
     } else res.write(": ping\n\n");
   }
-  tick();
-  const timer = setInterval(tick, 2000);
-  res.on("close", () => clearInterval(timer));
+  let timer;
+  async function poll() {
+    try {
+      await tick();
+    } catch {
+      return res.end();
+    }
+    if (!res.destroyed && !res.writableEnded)
+      timer = setTimeout(poll, hosted ? 8000 : 2000);
+  }
+  res.on("close", () => clearTimeout(timer));
+  poll();
 });
 
 function snapshot(u, cart, filters) {
@@ -313,9 +337,9 @@ const settings = z.strictObject({
     .optional(),
   forget: z.boolean().optional(),
 });
-app.post("/api/settings", (req, res) =>
+app.post("/api/settings", async (req, res) =>
   res.json(
-    transaction(req.uid, (u) => {
+    await transaction(req.uid, (u) => {
       const { forget, ...changes } = settings.parse(req.body);
       u.settings = { ...u.settings, ...changes };
       if (forget) {
@@ -327,7 +351,7 @@ app.post("/api/settings", (req, res) =>
   ),
 );
 app.get("/api/weather", async (req, res) =>
-  res.json(await weather(read(req.uid).profile.city)),
+  res.json(await weather((await read(req.uid)).profile.city)),
 );
 const voiceLimit = rateLimit({ limit: 30, windowMs: 60000 });
 app.post(
@@ -402,14 +426,14 @@ app.post("/api/chat", async (req, res) => {
   const text = z.string().trim().min(1).max(600).parse(req.body.text);
   const id = req.uid,
     send = stream(res);
-  const initial = read(id);
+  const initial = await read(id);
   const ai = await prepare(text, initial.profile, false, paidCall(id));
   if (["hi", "te", "ta", "mr", "kn", "en"].includes(req.body.language))
     ai.lang = req.body.language;
   send({ engine: ai.engine, lang: ai.lang });
   let answer;
   try {
-    answer = transaction(id, (u) => {
+    answer = await transaction(id, (u) => {
       const context = u.context ?? {};
       check(
         initial.preview?.confirmation_id === u.preview?.confirmation_id &&
@@ -454,7 +478,7 @@ app.post("/api/chat", async (req, res) => {
     });
   } catch (e) {
     answer = "I couldn’t do that. " + message(e);
-    transaction(id, (u) => {
+    await transaction(id, (u) => {
       if (u.context?.id === initial.context?.id && u.context) {
         u.preview = null;
         delete u.context.id;
@@ -491,7 +515,7 @@ app.use((e, req, res, next) => {
   if (res.headersSent) return next(e);
   res.status(400).json({ error: message(e) });
 });
-if (process.env.NODE_ENV !== "test")
+if (!hosted && process.env.NODE_ENV !== "test")
   app.listen(
     Number(process.env.PORT || 3000),
     process.env.HOST || "127.0.0.1",

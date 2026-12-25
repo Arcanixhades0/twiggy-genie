@@ -103,7 +103,7 @@ export async function prepare(text, settings = {}, force = false, reserve) {
   )
     return result;
   try {
-    reserve?.();
+    await reserve?.();
     const raw = await generate(
       "Translate the food request to short English preserving all numbers, restrictions and dish names. Pick search_restaurants for a food suggestion or clarify if unclear. Never invent restrictions or dishes. Return JSON with tool, english and mood. User message: " +
         JSON.stringify(text),
@@ -130,7 +130,7 @@ export async function translate(answer, lang, reserve) {
   )
     return "";
   try {
-    reserve?.();
+    await reserve?.();
     return await generate(
       "Translate this restaurant message into " +
         {
@@ -183,7 +183,7 @@ export async function voice(kind, lang, value, reserve) {
       ? "https://api.vachana.ai/stt/v3"
       : process.env.GNANI_TTS_URL ||
         "https://api.vachana.ai/api/v1/tts/inference";
-  reserve?.();
+  await reserve?.();
   const res = await fetch(url, {
     method: "POST",
     body,
